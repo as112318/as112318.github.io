@@ -132,7 +132,7 @@
   scene.background = new THREE.Color(0x5aa9e0);
   scene.fog = new THREE.Fog(0xb9dbf2, 55, 190);
 
-  var camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 1.0, 6000);
+  var camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.1, 500);
   var renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setPixelRatio(1);
@@ -170,7 +170,7 @@
       '}'
     ].join('\n')
   });
-  scene.add(new THREE.Mesh(new THREE.SphereGeometry(900, 32, 20), skyMat));
+  scene.add(new THREE.Mesh(new THREE.SphereGeometry(240, 48, 32), skyMat));
 
   scene.add(new THREE.HemisphereLight(0xffffff, 0xa9c7e2, 0.95));
   var sunLight = new THREE.DirectionalLight(0xfff4dd, 0.75);
@@ -455,14 +455,11 @@
     plinth.position.set(0, 0.11, -0.28); holder.add(plinth);
   });
 
-  // ---------- 走廊最前端：水彩仙境巨幕（亭台 / 石拱桥 / 碧水粉莲 / 云雾） ----------
-  // 从 200 倍回调至 100 倍（线性尺寸）、保持推远 10 倍：仙境铺满视野且可看清全貌
-  var XJ_SCALE = 100, XJ_FAR = 10;
-  var xjW = (2 * HALF_W + 8) * XJ_SCALE, xjH = xjW * 1170 / 2048;
-  var xjMat = new THREE.MeshBasicMaterial({ color: 0x9fc9d8, side: THREE.DoubleSide, fog: false });
+  // ---------- 走廊最前端：水彩仙境卷幅（亭台 / 石拱桥 / 碧水粉莲 / 云雾） ----------
+  var xjW = 2 * HALF_W + 8, xjH = xjW * 1170 / 2048;
+  var xjMat = new THREE.MeshBasicMaterial({ color: 0xdfeaea, side: THREE.DoubleSide, fog: false });
   var xjWall = new THREE.Mesh(new THREE.PlaneGeometry(xjW, xjH), xjMat);
-  // 巨幕垂直中心对齐视线（2.3m），确保视野落在仙境主体（亭台/拱桥/碧水）而非贴图底部一条
-  xjWall.position.set(0, 2.3, (-HALF_L - 3) * XJ_FAR);
+  xjWall.position.set(0, xjH / 2, -HALF_L - 3);
   scene.add(xjWall);
   (function () {
     var q = ['../assets/xianjing.jpg', 'https://as112318.github.io/gallery/assets/xianjing.jpg'];
@@ -565,7 +562,6 @@
 
   // ---------- 真 3D GLB 模型：基于韩立 1:1 原图生成，PBR 材质 ----------
   var useModel = false;
-  var USE_GLB = false;              // 人物恢复为画轴变红那一版的 1:1 原图立体人形
   var modelWrap = null, slowFrames = 0;   // 自适应降级：渲染过慢时隐藏重型真 3D 网格
   // ---------- 手中长剑：中式修士剑（剑格、缠绳柄、四棱剑尖） ----------
   function buildSword() {
@@ -625,7 +621,7 @@
     modelMorphs.push(mesh);
   }
   (function () {
-    if (!THREE.GLTFLoader || !USE_GLB) return;
+    if (!THREE.GLTFLoader) return;
     var gl = new THREE.GLTFLoader();
     var primary = 'models/hanli.glb';
     var online = 'https://as112318.github.io/gallery/3d/models/hanli.glb';
