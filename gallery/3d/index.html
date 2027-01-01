@@ -605,8 +605,11 @@
       camera.lookAt(pos.x, 1.55, pos.z);
     } else {
       // 第一人称：眼高按 2.35m 真 3D 人物设定（约 2.20m），不再停留在旧 1.67m 的胸口位置
-      camera.position.set(pos.x, AV_H * 0.91 + 0.06, pos.z);
-      camera.rotation.order = 'YXZ'; camera.rotation.y = yaw + orbit; camera.rotation.x = pitch * 0.6;
+      // 视线严格水平朝向前进方向，忽略第三人称环绕角 orbit 与俯仰 pitch，保证画面方正不倾斜
+      var eyeY = AV_H * 0.91 + 0.06;
+      camera.position.set(pos.x, eyeY, pos.z);
+      camera.up.set(0, 1, 0);
+      camera.lookAt(pos.x - Math.sin(yaw) * 10, eyeY, pos.z - Math.cos(yaw) * 10);
     }
     figureGroup.visible = thirdPerson;   // 隐藏自身，避免第一人称相机穿进人物网格
     // GLB 真 3D 模型可任意角度环绕；仅在弧面回退形态下切换正/背面
@@ -620,6 +623,10 @@
 
   document.getElementById('viewBtn').addEventListener('click', function () {
     thirdPerson = !thirdPerson;
+    if (!thirdPerson) {                 // 进入第一人称：清除环绕与俯仰，视角方正
+      orbit = 0; pitch = 0.10;
+      document.getElementById('turnBtn').textContent = '🔄 绕到正面';
+    }
     this.textContent = thirdPerson ? '👤 第三人称' : '👁 第一人称';
     updateCamera();
   });
@@ -661,6 +668,7 @@
     if (!dragState) return;
     var dx = e.clientX - dragState.x, dy = e.clientY - dragState.y;
     dragState.moved = Math.max(dragState.moved, Math.abs(dx)+Math.abs(dy));
+    if (!thirdPerson) return;          // 第一人称锁定水平方正视角，拖拽不改变环绕/俯仰
     orbit = dragState.orbit - dx * 0.005;
     pitch = Math.max(-0.20, Math.min(0.72, dragState.pitch - dy * 0.0035));
   });
