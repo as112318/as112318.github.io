@@ -132,7 +132,7 @@
   scene.background = new THREE.Color(0x5aa9e0);
   scene.fog = new THREE.Fog(0xb9dbf2, 55, 190);
 
-  var camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.1, 500);
+  var camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.5, 1600);
   var renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -170,7 +170,7 @@
       '}'
     ].join('\n')
   });
-  scene.add(new THREE.Mesh(new THREE.SphereGeometry(240, 48, 32), skyMat));
+  scene.add(new THREE.Mesh(new THREE.SphereGeometry(900, 48, 32), skyMat));
 
   scene.add(new THREE.HemisphereLight(0xffffff, 0xa9c7e2, 0.95));
   var sunLight = new THREE.DirectionalLight(0xfff4dd, 0.75);
@@ -455,11 +455,13 @@
     plinth.position.set(0, 0.11, -0.28); holder.add(plinth);
   });
 
-  // ---------- 走廊最前端：水彩仙境卷幅（亭台 / 石拱桥 / 碧水粉莲 / 云雾） ----------
-  var xjW = 2 * HALF_W + 8, xjH = xjW * 1170 / 2048;
+  // ---------- 走廊最前端：水彩仙境巨幕（亭台 / 石拱桥 / 碧水粉莲 / 云雾） ----------
+  // 按反馈放大 20 倍（线性尺寸）、推远 10 倍：净视角约放大 2 倍，形成遥远天际的巨型画卷
+  var XJ_SCALE = 20, XJ_FAR = 10;
+  var xjW = (2 * HALF_W + 8) * XJ_SCALE, xjH = xjW * 1170 / 2048;
   var xjMat = new THREE.MeshBasicMaterial({ color: 0xdfeaea, side: THREE.DoubleSide, fog: false });
   var xjWall = new THREE.Mesh(new THREE.PlaneGeometry(xjW, xjH), xjMat);
-  xjWall.position.set(0, xjH / 2, -HALF_L - 3);
+  xjWall.position.set(0, xjH / 2 - xjH * 0.035, (-HALF_L - 3) * XJ_FAR);
   scene.add(xjWall);
   (function () {
     var q = ['../assets/xianjing.jpg', 'https://as112318.github.io/gallery/assets/xianjing.jpg'];
