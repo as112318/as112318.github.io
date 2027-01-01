@@ -142,7 +142,7 @@
   function mat(color) { return new THREE.MeshBasicMaterial({ color: color }); }
 
   // ---------- 真实风景蓝天云层全景（缓慢漂移） ----------
-  var skyTex = new THREE.TextureLoader().load('assets/sky.jpg');
+  var skyTex = new THREE.TextureLoader().load('../assets/sky.jpg');
   skyTex.encoding = THREE.sRGBEncoding;
   skyTex.wrapS = THREE.RepeatWrapping;
   skyTex.wrapT = THREE.ClampToEdgeWrapping;
@@ -433,7 +433,7 @@
   var AV_H = 2.35, AV_W = AV_H * (512 / 896);
   var texLoader = new THREE.TextureLoader();
   function partTex(name) {
-    var t = texLoader.load('assets/' + name);
+    var t = texLoader.load('../assets/' + name);
     t.encoding = THREE.sRGBEncoding; return t;
   }
   var PARTS = ['head', 'torso', 'armL', 'armR', 'lower'];
