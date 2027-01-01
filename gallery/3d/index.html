@@ -331,7 +331,7 @@
   walkway.rotation.x = -Math.PI / 2; walkway.position.y = 0.05; walkway.renderOrder = 4;
   scene.add(walkway);
   [-1.62, 1.62].forEach(function (x) {
-    var rail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, GALLERY_L - 2), goldMat);
+    var rail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, GALLERY_L - 2), lineMat);
     rail.position.set(x, 0.06, 0); scene.add(rail);
   });
 
@@ -443,82 +443,49 @@
     plinth.position.set(0, 0.11, -0.28); holder.add(plinth);
   });
 
-  // ---------- 韩立：真 3D 动漫风蓝衣古装（立体建模，无纸片与接缝断裂） ----------
-  var ramp = new THREE.DataTexture(new Uint8Array([96,96,96,255, 176,176,176,255, 255,255,255,255]), 3, 1, THREE.RGBAFormat);
-  ramp.minFilter = ramp.magFilter = THREE.NearestFilter; ramp.needsUpdate = true;
-  function toon(hex) { return new THREE.MeshToonMaterial({ color: hex, gradientMap: ramp }); }
-  var mRobe  = toon(0x28558f), mRobeDS = toon(0x28558f);
-  var mLight = toon(0xdbe7f2), mLightDS = toon(0xdbe7f2);
-  var mDeep  = toon(0x1d3f70), mTrim  = toon(0x88acd4);
-  var mSkin  = toon(0xf0d3b8), mHair  = toon(0x181c26);
-  var mWood  = toon(0x7a5632), mGold  = toon(0xc9a86a);
-  var mBoot  = toon(0x262a34), mLip   = toon(0xc98d7a), mEye = mat(0x1b2230);
-  mRobeDS.side = THREE.DoubleSide; mLightDS.side = THREE.DoubleSide;
-
-  function add(parent, geo, material, x, y, z, sx, sy, sz) {
-    var o = new THREE.Mesh(geo, material);
-    o.position.set(x, y, z);
-    if (sx || sy || sz) o.scale.set(sx || 1, sy || 1, sz || 1);
-    parent.add(o);
-    return o;
+  // ---------- 韩立：1:1 蓝衣古装原图 + 立体弧面人形（整体动画，无分肢断裂） ----------
+  var AV_H = 2.35, AV_W = AV_H * (512 / 896);
+  var texLoader = new THREE.TextureLoader();
+  function loadFigTex(name, onLoaded) {
+    texLoader.load('../assets/' + name, onLoaded, undefined, function () {
+      texLoader.load('https://as112318.github.io/gallery/assets/' + name, onLoaded);
+    });
+  }
+  // 带厚度的弧面：中央向前凸起约 0.20m，受光照形成立体明暗，不再是平面纸片
+  function curvedFace(front, name) {
+    var g = new THREE.PlaneGeometry(AV_W, AV_H, 14, 16);
+    var p = g.attributes.position;
+    for (var i = 0; i < p.count; i++) {
+      var xn = p.getX(i) / (AV_W / 2), yn = p.getY(i) / (AV_H / 2);
+      var bulge = (1 - xn * xn) * (0.72 + 0.28 * (1 - Math.abs(yn)));
+      p.setZ(i, (front ? 1 : -1) * 0.20 * bulge);
+    }
+    g.computeVertexNormals();
+    var m = new THREE.MeshLambertMaterial({ color: 0x28558f, transparent: true,
+      alphaTest: 0.04, side: THREE.DoubleSide });
+    loadFigTex(name, function (tex) {
+      tex.encoding = THREE.sRGBEncoding;
+      m.map = tex; m.color.setHex(0xffffff); m.needsUpdate = true;
+    });
+    var mesh = new THREE.Mesh(g, m);
+    if (front) mesh.rotation.y = Math.PI;   // 正面朝 -Z（人物前进方向）
+    return mesh;
   }
   var avatar = new THREE.Group();
-  var body = new THREE.Group(); avatar.add(body);
-
-  // 下袍与腰封
-  var skirt = new THREE.Group(); skirt.position.y = 1.02; body.add(skirt);
-  add(skirt, new THREE.CylinderGeometry(0.27, 0.54, 1.02, 18), mRobe, 0, -0.51, 0);
-  add(skirt, new THREE.CylinderGeometry(0.54, 0.56, 0.07, 18), mLight, 0, -0.99, 0);
-  add(skirt, new THREE.CylinderGeometry(0.30, 0.30, 0.13, 18), mDeep, 0, 0.02, 0);
-  add(skirt, new THREE.BoxGeometry(0.14, 0.12, 0.05), mGold, 0, 0.02, -0.30);
-  add(skirt, new THREE.BoxGeometry(0.055, 0.62, 0.025), mTrim, 0.12, -0.30, -0.28);
-
-  // 双腿与靴
-  function buildLeg(x) {
-    var lg = new THREE.Group(); lg.position.set(x, 0.92, 0); body.add(lg);
-    add(lg, new THREE.CylinderGeometry(0.095, 0.085, 0.62, 10), mDeep, 0, -0.31, 0);
-    add(lg, new THREE.BoxGeometry(0.17, 0.16, 0.29), mBoot, 0, -0.66, -0.05);
-    return lg;
-  }
-  var legL = buildLeg(-0.15), legR = buildLeg(0.15);
-
-  // 躯干、交领右衽、肩颈
-  var torso = new THREE.Group(); torso.position.y = 1.05; body.add(torso);
-  add(torso, new THREE.CylinderGeometry(0.33, 0.27, 0.60, 16), mRobe, 0, 0.30, 0);
-  var cL = add(torso, new THREE.BoxGeometry(0.075, 0.44, 0.03), mLight, -0.09, 0.36, -0.275); cL.rotation.z = -0.42;
-  var cR = add(torso, new THREE.BoxGeometry(0.075, 0.44, 0.03), mLight,  0.09, 0.36, -0.278); cR.rotation.z =  0.42;
-  var lp = add(torso, new THREE.BoxGeometry(0.075, 0.38, 0.035), mDeep, 0.11, 0.34, -0.292); lp.rotation.z = -0.48;
-  add(torso, new THREE.SphereGeometry(0.34, 16, 10), mRobe, 0, 0.58, 0, 1.18, 0.46, 0.72);
-  add(torso, new THREE.CylinderGeometry(0.075, 0.085, 0.14, 10), mSkin, 0, 0.68, 0);
-
-  // 双臂与宽袖（袖与臂一体绕肩摆动，走路不断裂）
-  function buildArm(x) {
-    var arm = new THREE.Group(); arm.position.set(x, 0.57, 0); torso.add(arm);
-    add(arm, new THREE.CylinderGeometry(0.105, 0.12, 0.34, 10), mRobe, 0, -0.17, 0);
-    add(arm, new THREE.CylinderGeometry(0.13, 0.29, 0.56, 14, 1, true), mRobeDS, 0, -0.44, 0);
-    add(arm, new THREE.CylinderGeometry(0.29, 0.30, 0.055, 14, 1, true), mLightDS, 0, -0.71, 0);
-    add(arm, new THREE.SphereGeometry(0.068, 10, 8), mSkin, 0, -0.74, 0);
-    return arm;
-  }
-  var armL = buildArm(-0.40), armR = buildArm(0.40);
-
-  // 头部：动漫五官 + 蓝衣发髻木簪 + 背后束发
-  var head = new THREE.Group(); head.position.set(0, 0.74, 0); torso.add(head);
-  add(head, new THREE.SphereGeometry(0.185, 18, 14), mSkin, 0, 0.19, 0, 0.92, 1.12, 0.92);
-  [-0.068, 0.068].forEach(function (ex) {
-    add(head, new THREE.BoxGeometry(0.052, 0.030, 0.012), mLight, ex, 0.215, -0.168);
-    add(head, new THREE.BoxGeometry(0.028, 0.026, 0.014), mEye,   ex, 0.213, -0.176);
-    add(head, new THREE.BoxGeometry(0.062, 0.012, 0.010), mHair,  ex, 0.262, -0.164);
+  var bodyLift = new THREE.Group();
+  bodyLift.position.y = 0.06 + (0.98 - 0.5) * AV_H;   // 靴底落在步道平面
+  var body = new THREE.Group(); bodyLift.add(body);
+  var figFront = curvedFace(true, 'hanli-front.png');
+  var figBack  = curvedFace(false, 'hanli-back.png');
+  body.add(figFront); body.add(figBack);
+  // 左右两侧衣料连接片，封闭正背两弧之间的厚度
+  var sideMat = new THREE.MeshLambertMaterial({ color: 0x234d82, side: THREE.DoubleSide });
+  [-1, 1].forEach(function (s) {
+    var side = new THREE.Mesh(new THREE.PlaneGeometry(0.36, AV_H * 0.86), sideMat);
+    side.position.set(s * AV_W * 0.34, -AV_H * 0.02, 0);
+    side.rotation.y = Math.PI / 2; body.add(side);
   });
-  add(head, new THREE.BoxGeometry(0.022, 0.036, 0.018), mSkin, 0, 0.162, -0.174);
-  add(head, new THREE.BoxGeometry(0.045, 0.012, 0.010), mLip,  0, 0.115, -0.168);
-  add(head, new THREE.SphereGeometry(0.195, 18, 14), mHair, 0, 0.24, 0.055, 0.98, 1.02, 0.90);
-  add(head, new THREE.SphereGeometry(0.105, 14, 10), mHair, 0, 0.45, 0.02);
-  var pin = add(head, new THREE.CylinderGeometry(0.014, 0.014, 0.32, 8), mWood, 0, 0.45, 0.02);
-  pin.rotation.z = Math.PI / 2;
-  add(head, new THREE.CylinderGeometry(0.055, 0.028, 0.52, 10), mHair, 0, 0.00, 0.17);
-  add(head, new THREE.BoxGeometry(0.26, 0.055, 0.05), mHair, 0, 0.315, -0.135);
-
+  avatar.add(bodyLift);
   avatar.position.set(0, 0, HALF_L - 4.0);
   scene.add(avatar);
 
@@ -540,7 +507,10 @@
       camera.position.set(pos.x, EYE + 0.05, pos.z);
       camera.rotation.order = 'YXZ'; camera.rotation.y = yaw + orbit; camera.rotation.x = pitch * 0.6;
     }
-    // 真 3D 模型无需正背面贴图切换，环绕相机即可看到各角度
+    // 按相机相对朝向切换弧面正/背面，侧片始终封闭厚度
+    var facing = Math.cos(orbit);
+    figBack.visible = thirdPerson && facing >= 0;
+    figFront.visible = !thirdPerson || facing < 0;
   }
   updateCamera();
 
@@ -655,16 +625,10 @@
     avatar.rotation.y = yaw;
     var sw = moving ? Math.sin(walkPhase) : Math.sin(t * 1.2) * 0.10;
     var turning = (press.left ? 1 : 0) - (press.right ? 1 : 0);
-    torso.rotation.z = turning * 0.04;
-    head.rotation.z = turning * 0.06 + (moving ? Math.sin(walkPhase * 2) * 0.012 : 0);
-    head.rotation.y = turning * 0.22;
-    armL.rotation.z = -0.10 + sw * 0.34 + turning * 0.16;
-    armR.rotation.z =  0.10 - sw * 0.34 + turning * 0.16;
-    armL.rotation.x = moving ?  Math.sin(walkPhase) * 0.26 : 0;
-    armR.rotation.x = moving ? -Math.sin(walkPhase) * 0.26 : 0;
-    legL.rotation.x = moving ? -Math.sin(walkPhase) * 0.34 : 0;
-    legR.rotation.x = moving ?  Math.sin(walkPhase) * 0.34 : 0;
-    skirt.rotation.x = moving ? sw * 0.045 : 0;
+    // 全身一体摆动：手臂与宽袖始终与衣袍相连，绝不出现切片断裂
+    body.rotation.z = turning * 0.05 + sw * 0.028;
+    body.rotation.x = moving ? 0.035 + Math.sin(walkPhase * 2) * 0.012 : Math.sin(t * 1.4) * 0.006;
+    body.rotation.y = turning * 0.10;
     updateCamera();
     renderer.render(scene, camera);
   }
@@ -681,7 +645,12 @@
   var detailModal = document.getElementById('detailModal');
   function openDetail(it) {
     var code = '#' + (it.id < 10 ? '0' + it.id : it.id);
-    document.getElementById('dmImg').src = '../tn/' + it.file + '.jpg';
+    var dmImg = document.getElementById('dmImg');
+    dmImg.onerror = function () {
+      dmImg.onerror = null;
+      dmImg.src = 'https://as112318.github.io/gallery/tn/' + encodeURIComponent(it.file) + '.jpg';
+    };
+    dmImg.src = '../tn/' + it.file + '.jpg';
     document.getElementById('dmTitle').textContent = it.name;
     document.getElementById('dmSub').textContent = '编号 ' + code + ' · ' + it.tag + '主题 · ' +
       (it.free ? '免费区（1600px 无水印 JPG）' : '付费区（2688×1536 无损 PNG 原图）');
