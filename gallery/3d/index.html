@@ -267,7 +267,7 @@
     ctx.fillStyle = grd; ctx.fillRect(0,0,512,512);
     var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
   }
-  var stoneMat = new THREE.MeshLambertMaterial({ map: stoneTex(), side: THREE.DoubleSide });
+  var stoneMat = new THREE.MeshBasicMaterial({ map: stoneTex(), side: THREE.DoubleSide });
   var goldMat = mat(0xc9a86a);
   var baseMat = new THREE.MeshLambertMaterial({ color: 0xddd7ca });
 
@@ -325,7 +325,7 @@
       '  col=mix(col,vec3(0.55,0.83,0.98),fres*0.36);',
       '  float fogAmt=smoothstep(50.0,150.0,length(vW.xz-cameraPosition.xz));',
       '  col=mix(col,vec3(0.72,0.87,0.97),fogAmt*0.70);',
-      '  float alpha = mix(0.72, 0.40, inEye);',   // 眼形湖内更通透，鱼影清晰
+      '  float alpha = mix(0.52, 0.26, inEye);',   // 眼形湖内更通透，鱼影清晰
       '  gl_FragColor=vec4(col, alpha);',
       '}'
     ].join('\n')
@@ -359,18 +359,18 @@
       depthWrite:false, side:THREE.DoubleSide, fog:true });
     var plane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), fm);
     plane.rotation.order = 'YXZ'; plane.rotation.x = -Math.PI / 2;
-    var sz = 2.1 + (fi % 5) * 0.34;
-    var aspect = (fi % 3 === 0) ? 0.62 : (fi % 3 === 1 ? 0.56 : 0.66);
+    var sz = 2.4 + (fi % 5) * 0.36;
+    var aspect = (fi % 3 === 0) ? 0.56 : (fi % 3 === 1 ? 0.52 : 0.60);
     plane.scale.set(sz * aspect, sz, 1);
     plane.renderOrder = 2;
     var f = {
       mesh: plane, phase: fi * 1.91, speed: 0.20 + (fi % 6) * 0.030,
       cx: (fi % 2 ? 1 : -1) * (0.8 + (fi % 4) * 1.25),
-      cz: -40 + (fi % 9) * 10,
+      cz: -32 + (fi % 9) * 6.2,                // 相对人物前方分布，始终有鱼在视野内
       rx: 2.2 + (fi % 4) * 0.85,
       rz: 5.0 + (fi % 5) * 1.6,
-      depth: -0.28 - (fi % 4) * 0.16,
-      appear: fi < 9 ? -1 : (fi * 5.7) % 30,   // 前 9 条常驻，后 6 条间歇出现
+      depth: -0.16 - (fi % 4) * 0.10,
+      appear: fi < 11 ? -1 : (fi * 5.7) % 30,  // 前 11 条常驻，后 4 条间歇出现
       dir: fi % 2 ? 1 : -1
     };
     plane.position.set(f.cx, f.depth, f.cz);
@@ -382,7 +382,7 @@
     return out.set(
       Math.max(-10.5, Math.min(10.5, f.cx + Math.sin(a) * f.rx + Math.sin(a * 0.4) * 0.6)),
       f.depth + Math.sin(a * 1.7) * 0.05,
-      Math.max(-62.0, Math.min(62.0, f.cz + Math.cos(a * 0.78) * f.rz))
+      Math.max(-76.0, Math.min(76.0, pos.z + f.cz + Math.cos(a * 0.78) * f.rz))
     );
   }
 
@@ -439,8 +439,8 @@
   var PARTS = ['head', 'torso', 'armL', 'armR', 'lower'];
   // 归一化画布内的肩/颈/胯枢轴坐标（与 make_assets.py 切片一致）
   var PIVOTS = {
-    front: { head:[0.50,0.205], armL:[0.355,0.215], armR:[0.645,0.215], lower:[0.50,0.430], torso:[0.50,0.320] },
-    back:  { head:[0.50,0.215], armL:[0.350,0.220], armR:[0.650,0.220], lower:[0.50,0.430], torso:[0.50,0.320] }
+    f: { head:[0.50,0.205], armL:[0.355,0.215], armR:[0.645,0.215], lower:[0.50,0.430], torso:[0.50,0.320] },
+    b: { head:[0.50,0.215], armL:[0.350,0.220], armR:[0.650,0.220], lower:[0.50,0.430], torso:[0.50,0.320] }
   };
   function buildFigure(view) {
     var root = new THREE.Group();
