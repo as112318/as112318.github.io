@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A股行情看板 - 指数、板块、个股行情实时展示</title>
+<meta name="description" content="免费在线 A 股行情看板：上证指数、深证成指、创业板指实时行情，行业板块涨跌榜，个股行情查询。仅展示公开市场数据，不构成投资建议。">
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+<link rel="canonical" href="https://as112318.github.io/stock/">
+<meta name="robots" content="index,follow">
+<style>
+  :root {
+    --bg:#f5f7fa; --card:#fff; --text:#1a2233; --text2:#5b6b85; --border:#e3e8f0;
+    --up:#e03131; --down:#0a8f4b; --flat:#6b7686;
+    --radius:14px; --shadow:0 1px 3px rgba(16,24,40,.06),0 8px 24px rgba(16,24,40,.06);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg); color:var(--text); line-height:1.5; }
+  .wrap { max-width:1000px; margin:0 auto; padding:0 16px 60px; }
+  header.hero { background:linear-gradient(135deg,#152238 0%,#1e3a5f 60%,#24518b 100%);
+    color:#fff; padding:36px 16px 48px; text-align:center; }
+  header.hero h1 { font-size:26px; }
+  header.hero p { margin-top:8px; font-size:14px; opacity:.85; }
+  .status-line { margin-top:12px; font-size:13px; display:flex; gap:14px; justify-content:center; flex-wrap:wrap; }
+  .status-line .dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:5px; }
+  .dot.open { background:#4ade80; } .dot.closed { background:#94a3b8; }
+
+  .disclaimer {
+    margin-top:-24px; background:#fff7ed; border:1px solid #fdba74; border-radius:12px;
+    padding:12px 16px; font-size:13px; color:#9a3412; box-shadow:var(--shadow);
+  }
+  .disclaimer b { color:#7c2d12; }
+
+  .card { background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow);
+    border:1px solid var(--border); padding:20px; margin-top:16px; }
+  h2 { font-size:16px; margin-bottom:14px; }
+  h2 small { font-size:12px; color:var(--text2); font-weight:400; margin-left:8px; }
+
+  /* 指数卡片 */
+  .idx-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+  .idx-card { border:1px solid var(--border); border-radius:12px; padding:14px; background:#fafcff; }
+  .idx-name { font-size:13px; color:var(--text2); }
+  .idx-price { font-size:24px; font-weight:700; margin:6px 0 2px; font-variant-numeric:tabular-nums; }
+  .idx-chg { font-size:13px; font-weight:600; }
+  .up { color:var(--up); } .down { color:var(--down); } .flat { color:var(--flat); }
+
+  /* 排行榜 */
+  .rank-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width:640px){ .rank-grid { grid-template-columns:1fr; } }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; }
+  th { text-align:left; color:var(--text2); font-weight:500; font-size:12px; padding:6px 8px; border-bottom:1px solid var(--border); }
+  td { padding:7px 8px; border-bottom:1px solid #f0f3f8; font-variant-numeric:tabular-nums; }
+  tr:last-child td { border-bottom:none; }
+  .num { text-align:right; }
+  .sub { font-size:11.5px; color:var(--text2); }
+
+  /* 查询 */
+  .search-row { display:flex; gap:10px; }
+  .search-row input { flex:1; padding:11px 14px; border:1.5px solid var(--border); border-radius:10px; font-size:15px; outline:none; }
+  .search-row input:focus { border-color:#24518b; }
+  .btn { border:none; border-radius:10px; background:#24518b; color:#fff; font-size:15px; font-weight:600;
+    padding:11px 22px; cursor:pointer; }
+  .btn:hover { background:#1d4070; }
+  .detail { margin-top:14px; display:none; border:1px solid var(--border); border-radius:12px; padding:16px; background:#fafcff; }
+  .detail .head { display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; }
+  .detail .head .nm { font-size:18px; font-weight:700; }
+  .detail .head .cd { font-size:13px; color:var(--text2); }
+  .detail .head .px { font-size:28px; font-weight:700; font-variant-numeric:tabular-nums; }
+  .kv-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:10px; margin-top:12px; }
+  .kv { background:#fff; border:1px solid var(--border); border-radius:8px; padding:8px 10px; }
+  .kv .k { font-size:11.5px; color:var(--text2); } .kv .v { font-size:14px; font-weight:600; margin-top:2px; font-variant-numeric:tabular-nums; }
+
+  footer { text-align:center; font-size:12.5px; color:#8b98ad; margin-top:28px; line-height:1.8; }
+  .err { font-size:13px; color:#b45309; margin-top:8px; }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <h1>A股行情看板</h1>
+  <p>指数 · 行业板块 · 个股行情 —— 公开数据，实时展示</p>
+  <div class="status-line">
+    <span id="mktStatus"><span class="dot closed"></span>检测交易状态…</span>
+    <span id="updTime">--</span>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="disclaimer">
+    ⚠️ <b>免责声明：</b>本页仅展示公开市场行情数据，<b>不构成任何投资建议，不提供荐股服务</b>。数据可能延迟，行情有风险，投资需谨慎，请以交易所官方数据为准。
+  </div>
+
+  <!-- 指数 -->
+  <div class="card">
+    <h2>主要指数 <small id="idxSub">加载中…</small></h2>
+    <div class="idx-grid" id="idxGrid"></div>
+  </div>
+
+  <!-- 板块榜 -->
+  <div class="card">
+    <h2>行业板块涨跌榜 <small>东方财富公开数据</small></h2>
+    <div class="rank-grid">
+      <div>
+        <table><thead><tr><th>#</th><th>领涨板块</th><th class="num">涨跌幅</th><th class="num">涨/跌家数</th></tr></thead><tbody id="upBoards"><tr><td colspan="4" class="sub">加载中…</td></tr></tbody></table>
+      </div>
+      <div>
+        <table><thead><tr><th>#</th><th>领跌板块</th><th class="num">涨跌幅</th><th class="num">涨/跌家数</th></tr></thead><tbody id="downBoards"><tr><td colspan="4" class="sub">加载中…</td></tr></tbody></table>
+      </div>
+    </div>
+    <div class="err" id="boardErr" style="display:none"></div>
+  </div>
+
+  <!-- 个股涨幅榜 -->
+  <div class="card">
+    <h2>沪深A股涨幅榜 <small>纯数据展示，非推荐</small></h2>
+    <table>
+      <thead><tr><th>#</th><th>代码</th><th>名称</th><th class="num">最新价</th><th class="num">涨跌幅</th></tr></thead>
+      <tbody id="stockRank"><tr><td colspan="5" class="sub">加载中…</td></tr></tbody>
+    </table>
+    <div class="err" id="rankErr" style="display:none"></div>
+  </div>
+
+  <!-- 个股查询 -->
+  <div class="card">
+    <h2>个股行情查询 <small>输入 6 位代码，如 600519</small></h2>
+    <div class="search-row">
+      <input id="codeInput" placeholder="股票代码，如 600519 / 000001 / 300750" maxlength="6" inputmode="numeric">
+      <button class="btn" id="queryBtn">查询</button>
+    </div>
+    <div class="detail" id="detail"></div>
+    <div class="err" id="queryErr" style="display:none"></div>
+  </div>
+
+  <footer>
+    数据来源：腾讯行情、东方财富公开接口 · 仅供数据参考，不构成投资建议<br>
+    A股行情看板 · 免费使用 · <a href="/" style="color:#8b98ad">返回首页（图片压缩工具）</a>
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------- 基础工具 ----------
+  function fetchScript(url) {
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      var done = false;
+      s.src = url;
+      s.onload = function () { if (!done) { done = true; resolve(); } s.remove(); };
+      s.onerror = function () { if (!done) { done = true; reject(new Error('network')); } s.remove(); };
+      document.head.appendChild(s);
+      setTimeout(function () { if (!done) { done = true; reject(new Error('timeout')); s.remove(); } }, 8000);
+    });
+  }
+
+  function cls(n) { return n > 0 ? 'up' : (n < 0 ? 'down' : 'flat'); }
+  function sign(n) { return n > 0 ? '+' + n : '' + n; }
+  function fmt(n, d) { if (n === undefined || n === null || isNaN(n)) return '--'; return n.toFixed(d === undefined ? 2 : d); }
+
+  function marketOpen() {
+    var n = new Date(), d = n.getDay();
+    if (d === 0 || d === 6) return false;
+    var m = n.getHours() * 60 + n.getMinutes();
+    return (m >= 570 && m <= 690) || (m >= 780 && m <= 900);
+  }
+
+  function nowStr() {
+    var n = new Date();
+    function p(x) { return (x < 10 ? '0' : '') + x; }
+    return n.getHours() + ':' + p(n.getMinutes()) + ':' + p(n.getSeconds());
+  }
+
+  // 腾讯行情：script 标签注入，返回全局变量 v_xxx
+  function fetchTencent(codes) {
+    return fetchScript('https://qt.gtimg.cn/q=' + codes.join(',') + '&r=' + Date.now()).then(function () {
+      var out = {};
+      codes.forEach(function (c) {
+        var v = window['v_' + c];
+        if (typeof v === 'string' && v.length > 30) {
+          var f = v.split('~');
+          out[c] = {
+            name: f[1], code: f[2], price: parseFloat(f[3]), prev: parseFloat(f[4]),
+            open: parseFloat(f[5]), chg: parseFloat(f[31]), pct: parseFloat(f[32]),
+            high: parseFloat(f[33]), low: parseFloat(f[34]),
+            vol: parseFloat(f[36]), amount: parseFloat(f[37]), turnover: parseFloat(f[38]),
+            pe: parseFloat(f[39]), floatMv: parseFloat(f[44]), totalMv: parseFloat(f[45]),
+            pb: parseFloat(f[46]), limitUp: parseFloat(f[47]), limitDown: parseFloat(f[48])
+          };
+        }
+      });
+      return out;
+    });
+  }
+
+  // 东方财富 JSONP
+  var emSeq = 0;
+  function fetchEastmoney(fs, po, pz, fid) {
+    return new Promise(function (resolve, reject) {
+      var cb = '__emcb' + (++emSeq) + '_' + Date.now();
+      window[cb] = function (data) { resolve(data); delete window[cb]; };
+      var url = 'https://push2.eastmoney.com/api/qt/clist/get?cb=' + cb +
+        '&pn=1&pz=' + pz + '&po=' + po + '&np=1&fltt=2&invt=2&fid=' + (fid || 'f3') +
+        '&fs=' + encodeURIComponent(fs) + '&fields=f2,f3,f12,f14,f104,f105' +
+        '&ut=bd1d9ddb04089700cf9c27f6f7426281&r=' + Date.now();
+      fetchScript(url).catch(function (e) { delete window[cb]; reject(e); });
+    });
+  }
+
+  // ---------- 交易状态 ----------
+  function renderStatus() {
+    var el = document.getElementById('mktStatus');
+    if (marketOpen()) el.innerHTML = '<span class="dot open"></span>交易中 · 每30秒自动刷新';
+    else el.innerHTML = '<span class="dot closed"></span>休市中 · 显示最近收盘数据';
+  }
+
+  // ---------- 指数卡片 ----------
+  var INDEXES = ['sh000001', 'sz399001', 'sz399006', 'sh000688', 'sh000300', 'sh000905'];
+  var IDX_NAMES = { sh000001: '上证指数', sz399001: '深证成指', sz399006: '创业板指', sh000688: '科创50', sh000300: '沪深300', sh000905: '中证500' };
+
+  function renderIndexes(data) {
+    var grid = document.getElementById('idxGrid');
+    grid.innerHTML = INDEXES.map(function (c) {
+      var q = data[c];
+      if (!q) return '<div class="idx-card"><div class="idx-name">' + IDX_NAMES[c] + '</div><div class="idx-price flat">--</div><div class="idx-chg flat">暂无数据</div></div>';
+      var c1 = cls(q.pct);
+      return '<div class="idx-card"><div class="idx-name">' + q.name + '</div>' +
+        '<div class="idx-price ' + c1 + '">' + fmt(q.price) + '</div>' +
+        '<div class="idx-chg ' + c1 + '">' + sign(q.chg) + '（' + sign(q.pct) + '%）</div></div>';
+    }).join('');
+    document.getElementById('idxSub').textContent = '更新于 ' + nowStr();
+  }
+
+  // ---------- 板块榜 ----------
+  function boardRow(i, b) {
+    return '<tr><td class="sub">' + i + '</td><td>' + b.name +
+      '</td><td class="num ' + cls(b.pct) + '">' + sign(b.pct) + '%</td>' +
+      '<td class="num sub">' + (b.up === undefined ? '--' : b.up) + ' / ' + (b.down === undefined ? '--' : b.down) + '</td></tr>';
+  }
+
+  function renderBoards(list, tbodyId) {
+    var tb = document.getElementById(tbodyId);
+    if (!list || !list.length) { tb.innerHTML = '<tr><td colspan="4" class="sub">暂无数据</td></tr>'; return; }
+    tb.innerHTML = list.map(function (b, i) { return boardRow(i + 1, b); }).join('');
+  }
+
+  function loadBoards() {
+    var fs = 'm:90+t:2';
+    return Promise.all([
+      fetchEastmoney(fs, 1, 8, 'f3'),
+      fetchEastmoney(fs, 0, 8, 'f3')
+    ]).then(function (rs) {
+      function pick(r) {
+        var d = r && r.data && r.data.diff;
+        if (!d) return [];
+        return (Array.isArray(d) ? d : Object.keys(d).map(function (k) { return d[k]; })).map(function (x) {
+          return { name: x.f14, pct: typeof x.f3 === 'number' ? x.f3 : parseFloat(x.f3), up: x.f104, down: x.f105 };
+        });
+      }
+      renderBoards(pick(rs[0]), 'upBoards');
+      renderBoards(pick(rs[1]), 'downBoards');
+      document.getElementById('boardErr').style.display = 'none';
+    }).catch(function () {
+      var e = document.getElementById('boardErr');
+      e.textContent = '板块数据加载失败（接口偶发波动，稍后自动重试）';
+      e.style.display = 'block';
+    });
+  }
+
+  // ---------- 个股涨幅榜 ----------
+  function loadRank() {
+    var fs = 'm:0+t:6,m:0+t:80,m:1+t:2,m:1+t:23';
+    return fetchEastmoney(fs, 1, 10, 'f3').then(function (r) {
+      var d = r && r.data && r.data.diff;
+      var tb = document.getElementById('stockRank');
+      if (!d) { tb.innerHTML = '<tr><td colspan="5" class="sub">暂无数据</td></tr>'; return; }
+      var list = Array.isArray(d) ? d : Object.keys(d).map(function (k) { return d[k]; });
+      tb.innerHTML = list.map(function (x, i) {
+        var pct = typeof x.f3 === 'number' ? x.f3 : parseFloat(x.f3);
+        var px = typeof x.f2 === 'number' ? x.f2 : parseFloat(x.f2);
+        return '<tr><td class="sub">' + (i + 1) + '</td><td class="sub">' + x.f12 + '</td><td>' + x.f14 +
+          '</td><td class="num">' + fmt(px) + '</td><td class="num ' + cls(pct) + '">' + sign(pct) + '%</td></tr>';
+      }).join('');
+      document.getElementById('rankErr').style.display = 'none';
+    }).catch(function () {
+      var e = document.getElementById('rankErr');
+      e.textContent = '涨幅榜加载失败（接口偶发波动，稍后自动重试）';
+      e.style.display = 'block';
+    });
+  }
+
+  // ---------- 个股查询 ----------
+  function prefixes(code) {
+    if (/^6/.test(code)) return ['sh' + code];
+    if (/^[03]/.test(code)) return ['sz' + code];
+    if (/^[48]/.test(code)) return ['bj' + code];
+    return ['sh' + code, 'sz' + code, 'bj' + code];
+  }
+
+  function queryStock(code) {
+    var errEl = document.getElementById('queryErr');
+    var det = document.getElementById('detail');
+    errEl.style.display = 'none';
+    det.style.display = 'none';
+    return fetchTencent(prefixes(code)).then(function (data) {
+      var q = null;
+      Object.keys(data).forEach(function (k) { if (!q) q = data[k]; });
+      if (!q || !q.name) {
+        errEl.textContent = '未找到该代码的行情（请确认是 A 股 6 位代码）';
+        errEl.style.display = 'block';
+        return;
+      }
+      var c1 = cls(q.pct);
+      function kv(k, v) { return '<div class="kv"><div class="k">' + k + '</div><div class="v ' + (v.c || '') + '">' + v.t + '</div></div>'; }
+      det.innerHTML =
+        '<div class="head"><span class="nm">' + q.name + '</span><span class="cd">' + q.code + '</span>' +
+        '<span class="px ' + c1 + '">' + fmt(q.price) + '</span>' +
+        '<span class="' + c1 + '">' + sign(q.chg) + '（' + sign(q.pct) + '%）</span></div>' +
+        '<div class="kv-grid">' +
+        kv('今开', { t: fmt(q.open) }) + kv('昨收', { t: fmt(q.prev) }) +
+        kv('最高', { t: fmt(q.high) }) + kv('最低', { t: fmt(q.low) }) +
+        kv('成交量', { t: isNaN(q.vol) ? '--' : (q.vol / 10000).toFixed(1) + ' 万手' }) +
+        kv('成交额', { t: isNaN(q.amount) ? '--' : (q.amount / 10000).toFixed(2) + ' 亿' }) +
+        kv('换手率', { t: isNaN(q.turnover) ? '--' : q.turnover + '%' }) +
+        kv('市盈率TTM', { t: isNaN(q.pe) ? '--' : q.pe.toFixed(1) }) +
+        kv('市净率', { t: isNaN(q.pb) ? '--' : q.pb.toFixed(2) }) +
+        kv('总市值', { t: isNaN(q.totalMv) ? '--' : q.totalMv.toFixed(0) + ' 亿' }) +
+        '</div>';
+      det.style.display = 'block';
+    }).catch(function () {
+      errEl.textContent = '查询失败（接口偶发波动，请稍后再试）';
+      errEl.style.display = 'block';
+    });
+  }
+
+  document.getElementById('queryBtn').addEventListener('click', function () {
+    var v = document.getElementById('codeInput').value.trim();
+    if (/^\d{6}$/.test(v)) queryStock(v);
+    else { var e = document.getElementById('queryErr'); e.textContent = '请输入 6 位数字代码'; e.style.display = 'block'; }
+  });
+  document.getElementById('codeInput').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') document.getElementById('queryBtn').click();
+  });
+
+  // ---------- 主刷新 ----------
+  function refresh() {
+    renderStatus();
+    fetchTencent(INDEXES).then(renderIndexes).catch(function () {
+      document.getElementById('idxSub').textContent = '指数加载失败，稍后重试';
+    });
+  }
+
+  refresh();
+  loadBoards();
+  loadRank();
+  setInterval(refresh, 30000);
+  setInterval(loadBoards, 60000);
+  setInterval(loadRank, 60000);
+})();
+</script>
+</body>
+</html>
