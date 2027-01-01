@@ -251,13 +251,22 @@
   naturalRainbow(128, 15, 0.30, -175, -14);
   naturalRainbow(140, 9,  0.11, -176, -14);   // 淡弱的副虹
 
-  // ---------- 中式画轴装裱（素绢素绫 + 粗红木轴杆，无金色圣旨色、无挂绳） ----------
-  var silkMat = new THREE.MeshBasicMaterial({ color: 0xe4e2d9, side: THREE.DoubleSide });
-  var silkInnerMat = new THREE.MeshBasicMaterial({ color: 0xc7d0cc, side: THREE.DoubleSide });
-  var lineMat = mat(0x6d5a46);
-  var woodMat = new THREE.MeshLambertMaterial({ color: 0x46291a });
-  var capMat = new THREE.MeshLambertMaterial({ color: 0x75513a });
-  var baseMat = new THREE.MeshLambertMaterial({ color: 0x5a3c28 });
+  // ---------- 红色圣旨卷轴装裱（金回纹 + 粗红轴杆 + 金轴头，无挂绳） ----------
+  var silkMat = new THREE.MeshBasicMaterial({ color: 0xb3121b, side: THREE.DoubleSide });
+  var silkInnerMat = new THREE.MeshBasicMaterial({ color: 0x8e1018, side: THREE.DoubleSide });
+  var lineMat = mat(0xd9b45c);
+  var woodMat = new THREE.MeshStandardMaterial({ color: 0xc01522, roughness: 0.42, metalness: 0.12 });
+  var capMat = new THREE.MeshStandardMaterial({ color: 0xd9b45c, roughness: 0.28, metalness: 0.85 });
+  var baseMat = new THREE.MeshLambertMaterial({ color: 0x3a1416 });
+  // 金色回纹卷草边框（一次绘制、20 幅复用，中心透明露出照片画心）
+  var borderTex = new THREE.TextureLoader().load('../assets/gold-border.png', undefined, undefined, function () {
+    var fb = new THREE.TextureLoader().load('https://as112318.github.io/gallery/assets/gold-border.png');
+    fb.encoding = THREE.sRGBEncoding;
+    borderMat.map = fb; borderMat.needsUpdate = true;
+  });
+  borderTex.encoding = THREE.sRGBEncoding;
+  var borderMat = new THREE.MeshBasicMaterial({ map: borderTex, transparent: true,
+    alphaTest: 0.02, side: THREE.DoubleSide, depthWrite: false });
 
   // ---------- 地球之眼湖面（水下锦鲤清晰可见） ----------
   var RIPPLE_COUNT = 8;
@@ -398,9 +407,11 @@
     holder.rotation.y = rotY;
     scene.add(holder);
 
-    // 中式画轴装裱：素绢天地边 + 淡青隔水 + 素褐细线 + 粗红木天地杆（无金色、无挂绳）
+    // 红色圣旨卷轴装裱：红绫天地边 + 金回纹卷草边框 + 粗红天地杆与金轴头（无挂绳）
     var silk = new THREE.Mesh(new THREE.PlaneGeometry(PW + 1.46, PH + 1.50), silkMat);
     silk.position.set(0, PANEL_Y, -0.02); holder.add(silk);
+    var border = new THREE.Mesh(new THREE.PlaneGeometry(PW + 1.46, PH + 1.50), borderMat);
+    border.position.set(0, PANEL_Y, 0.009); holder.add(border);
     [-1, 1].forEach(function (s) {
       var band = new THREE.Mesh(new THREE.PlaneGeometry(PW + 0.38, 0.24), silkInnerMat);
       band.position.set(0, PANEL_Y + s * (PH / 2 + 0.17), -0.005); holder.add(band);
@@ -427,7 +438,7 @@
     })(pm, it.file);
     holder.add(mesh); panels.push(mesh);
 
-    // 粗壮天杆 / 地杆：深红木轴 + 素木轴头（地杆更粗，无挂绳）
+    // 粗壮天杆 / 地杆：红色卷轴杆 + 鎏金轴头（地杆更粗，无挂绳）
     var rodLen = PW + 1.90;
     var topRodY = PANEL_Y + PH / 2 + 0.78, botRodY = PANEL_Y - PH / 2 - 0.78;
     [[topRodY, 0.19], [botRodY, 0.29]].forEach(function (rd) {
@@ -443,6 +454,37 @@
     var plinth = new THREE.Mesh(new THREE.BoxGeometry(PW + 1.90, 0.22, 0.42), baseMat);
     plinth.position.set(0, 0.11, -0.28); holder.add(plinth);
   });
+
+  // ---------- 走廊最前端：水彩仙境卷幅（亭台 / 石拱桥 / 碧水粉莲 / 云雾） ----------
+  var xjW = 2 * HALF_W + 8, xjH = xjW * 1170 / 2048;
+  var xjMat = new THREE.MeshBasicMaterial({ color: 0xdfeaea, side: THREE.DoubleSide, fog: false });
+  var xjWall = new THREE.Mesh(new THREE.PlaneGeometry(xjW, xjH), xjMat);
+  xjWall.position.set(0, xjH / 2, -HALF_L - 3);
+  scene.add(xjWall);
+  (function () {
+    var q = ['../assets/xianjing.jpg', 'https://as112318.github.io/gallery/assets/xianjing.jpg'];
+    function tryTex(i) {
+      if (i >= q.length) return;
+      loader.load(q[i], function (tex) {
+        tex.encoding = THREE.sRGBEncoding;
+        xjMat.map = tex; xjMat.color.setHex(0xffffff); xjMat.needsUpdate = true;
+      }, undefined, function () { tryTex(i + 1); });
+    }
+    tryTex(0);
+  })();
+
+  // ---------- 飘落粉色花瓣，呼应仙境卷幅 ----------
+  var petalMat = new THREE.MeshBasicMaterial({ color: 0xf2a6b8, side: THREE.DoubleSide,
+    transparent: true, opacity: 0.88, depthWrite: false, fog: false });
+  var petals = [];
+  for (var pi = 0; pi < 46; pi++) {
+    var pm = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.17), petalMat);
+    pm.position.set((Math.random() * 2 - 1) * HALF_W * 0.95, 1 + Math.random() * 9,
+      -HALF_L + Math.random() * GALLERY_L);
+    pm.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+    scene.add(pm);
+    petals.push({ m: pm, sp: 0.22 + Math.random() * 0.38, ph: Math.random() * 6.28 });
+  }
 
   // ---------- 韩立：1:1 蓝衣古装原图 + 立体弧面人形（整体动画，无分肢断裂） ----------
   var AV_H = 2.35, AV_W = AV_H * (512 / 896);
@@ -709,6 +751,19 @@
     var t = clock.elapsedTime;
     uTime.value = t;
     skyU.value = (skyU.value + dt * 0.0014) % 1;
+
+    // 花瓣缓慢飘落并在人物前方循环再生
+    for (var pi2 = 0; pi2 < petals.length; pi2++) {
+      var pt = petals[pi2], mm = pt.m;
+      mm.position.y -= pt.sp * dt;
+      mm.position.x += Math.sin(t * 0.8 + pt.ph) * 0.006;
+      mm.rotation.z += dt * 0.5; mm.rotation.x += dt * 0.3;
+      if (mm.position.y < 0.15) {
+        mm.position.y = 8 + Math.random() * 3;
+        mm.position.z = pos.z - 18 - Math.random() * 55;
+        mm.position.x = (Math.random() * 2 - 1) * HALF_W * 0.95;
+      }
+    }
 
     // 涟漪
     for (var ri = 0; ri < rippleSeeds.length; ri++) {
