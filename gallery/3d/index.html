@@ -496,6 +496,7 @@
 
   // ---------- 真 3D GLB 模型：基于韩立 1:1 原图生成，PBR 材质 ----------
   var useModel = false;
+  var USE_GLB = false;              // 新样式真 3D 模型生成中，暂用 1:1 原图立体人形；模型到位后置 true
   var modelMorphs = [];
   // ---------- 手中长剑：中式修士剑（剑格、缠绳柄、四棱剑尖） ----------
   function buildSword() {
@@ -570,7 +571,7 @@
     modelMorphs.push(mesh);
   }
   (function () {
-    if (!THREE.GLTFLoader) return;
+    if (!THREE.GLTFLoader || !USE_GLB) return;
     var gl = new THREE.GLTFLoader();
     var primary = 'models/hanli.glb';
     var online = 'https://as112318.github.io/gallery/3d/models/hanli.glb';
