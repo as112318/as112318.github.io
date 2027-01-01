@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>节日风景画廊 · 3D 展厅</title>
-<meta name="description" content="3D 虚拟展厅漫步浏览 20 张原创节日主题风景图，点击前进后退左右转，点击画作查看大图与购买。">
+<title>天空水廊 · 3D 沉浸展厅</title>
+<meta name="description" content="蓝色动态天空与流动水面构成的 3D 沉浸展厅，金色鱼群游动，漫步浏览 20 张原创节日主题高清风景图。">
 <style>
-  html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#0e0b09;
+  html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#6ec0ee;
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; }
   #canvasWrap { position:fixed; inset:0; }
   canvas { display:block; touch-action:none; }
@@ -62,8 +62,8 @@
   .modal .steps div { margin:3px 0; }
   .modal .x { position:absolute; top:10px; right:14px; border:none; background:none; font-size:20px; cursor:pointer; color:#b5a592; }
 
-  #loading { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; color:#d8c9b8;
-    background:#0e0b09; z-index:90; font-size:14px; letter-spacing:1px; }
+  #loading { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; color:#fff;
+    background:linear-gradient(180deg,#1273c4,#7fd0f5); z-index:90; font-size:14px; letter-spacing:1px; }
 </style>
 </head>
 <body>
@@ -73,11 +73,11 @@
 
 <div id="hud">
   <div class="topbar">
-    <div class="title">🏛 节日风景画廊 · 3D 展厅</div>
+    <div class="title">🌊 天空水廊 · 3D 沉浸展厅</div>
     <a href="../">← 沉浸画廊</a>
     <a href="../download/" target="_blank" rel="noopener">⬇ 下载专区</a>
   </div>
-  <div class="hint" id="hint">点下方按钮或拖动画面环顾 · 点击画作查看详情</div>
+  <div class="hint" id="hint">蓝天与水面实时流动 · 金色鱼群穿梭 · 点击画作查看详情</div>
 
   <div class="controls">
     <div class="ctrl-group">
@@ -156,52 +156,108 @@
   var EYE = 1.62;
 
   var scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0e0b09);
-  scene.fog = new THREE.Fog(0x0e0b09, 14, 40);
+  scene.background = new THREE.Color(0x6ec0ee);
+  scene.fog = new THREE.Fog(0x9ad8f6, 20, 68);
 
-  var camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 200);
+  var camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 260);
 
   var renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   document.getElementById('canvasWrap').appendChild(renderer.domElement);
 
-  // ---------- 材质与场景 ----------
+  var uTime = { value: 0 };
   function mat(color) { return new THREE.MeshBasicMaterial({ color: color }); }
 
-  // 地板（木色）+ 中央红毯
-  var floor = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_W, ROOM_L), mat(0x6b4a2f));
-  floor.rotation.x = -Math.PI / 2;
-  scene.add(floor);
-  var carpet = new THREE.Mesh(new THREE.PlaneGeometry(2.2, ROOM_L - 4), mat(0x5c1f1a));
-  carpet.rotation.x = -Math.PI / 2;
-  carpet.position.y = 0.02;
-  scene.add(carpet);
+  // ---------- 蓝色动态天空穹顶（渐变 + 流动云带 + 阳光） ----------
+  var skyMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: { uTime: uTime },
+    vertexShader: 'varying vec3 vPos; void main(){ vPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: [
+      'uniform float uTime; varying vec3 vPos;',
+      'void main(){',
+      '  vec3 n = normalize(vPos);',
+      '  float h = clamp(n.y * 0.5 + 0.5, 0.0, 1.0);',
+      '  vec3 low = vec3(0.82,0.94,0.99);',
+      '  vec3 mid = vec3(0.28,0.68,0.95);',
+      '  vec3 top = vec3(0.04,0.34,0.76);',
+      '  vec3 col = mix(low, mid, smoothstep(0.42,0.66,h));',
+      '  col = mix(col, top, smoothstep(0.62,0.95,h));',
+      '  float ang = atan(n.z, n.x);',
+      '  float c1 = sin(ang*4.0 + uTime*0.10 + h*5.0)*0.5+0.5;',
+      '  float c2 = sin(ang*9.0 - uTime*0.07 + h*11.0)*0.5+0.5;',
+      '  float band = smoothstep(0.52,0.74,h)*(1.0-smoothstep(0.84,0.99,h));',
+      '  col += vec3(0.22,0.24,0.22)*c1*c2*band;',
+      '  float sun = pow(max(dot(n, normalize(vec3(0.35,0.72,-0.6))),0.0), 48.0);',
+      '  col += vec3(1.0,0.93,0.70)*sun*0.6;',
+      '  gl_FragColor = vec4(col,1.0);',
+      '}'
+    ].join('\n')
+  });
+  scene.add(new THREE.Mesh(new THREE.SphereGeometry(140, 32, 24), skyMat));
 
-  // 天花板
-  var ceil = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_W, ROOM_L), mat(0x1a130e));
-  ceil.rotation.x = Math.PI / 2;
-  ceil.position.y = WALL_H;
-  scene.add(ceil);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.82));
+  var sunLight = new THREE.DirectionalLight(0xfff2cc, 0.95);
+  sunLight.position.set(8, 22, -10);
+  scene.add(sunLight);
 
-  // 左右墙 & 端墙
-  function wall(w, h, color) { return new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat(color)); }
-  var wallL = wall(ROOM_L, WALL_H, 0x3a2a1e);
-  wallL.rotation.y = Math.PI / 2; wallL.position.set(-HALF_W, WALL_H / 2, 0); scene.add(wallL);
-  var wallR = wall(ROOM_L, WALL_H, 0x3a2a1e);
-  wallR.rotation.y = -Math.PI / 2; wallR.position.set(HALF_W, WALL_H / 2, 0); scene.add(wallR);
-  var wallB = wall(ROOM_W, WALL_H, 0x2e2118);
-  wallB.position.set(0, WALL_H / 2, -HALF_L); scene.add(wallB);
-  var wallF = wall(ROOM_W, WALL_H, 0x2e2118);
-  wallF.rotation.y = Math.PI;
-  wallF.position.set(0, WALL_H / 2, HALF_L); scene.add(wallF);
+  // ---------- 动态水平面地面（波浪起伏 + 焦散波光） ----------
+  var waterMat = new THREE.ShaderMaterial({
+    uniforms: { uTime: uTime }, side: THREE.DoubleSide,
+    vertexShader: [
+      'uniform float uTime; varying vec3 vW; varying float vWave;',
+      'void main(){',
+      '  vec3 p = position;',
+      '  float w1 = sin(p.x*0.85 + uTime*1.15)*0.11;',
+      '  float w2 = cos(p.y*0.55 - uTime*0.85)*0.09;',
+      '  float w3 = sin((p.x+p.y)*0.42 + uTime*1.55)*0.05;',
+      '  p.z += w1 + w2 + w3;',
+      '  vWave = w1 + w2 + w3;',
+      '  vec4 wp = modelMatrix * vec4(p,1.0);',
+      '  vW = wp.xyz;',
+      '  gl_Position = projectionMatrix * viewMatrix * wp;',
+      '}'
+    ].join('\n'),
+    fragmentShader: [
+      'uniform float uTime; varying vec3 vW; varying float vWave;',
+      'void main(){',
+      '  float d = clamp(length(vW.xz*vec2(0.055,0.020)), 0.0, 1.0);',
+      '  vec3 col = mix(vec3(0.10,0.64,0.80), vec3(0.02,0.26,0.52), d);',
+      '  float c1 = sin(vW.x*1.55 + uTime*1.85)*sin(vW.z*1.25 - uTime*1.35);',
+      '  float c2 = sin(vW.x*2.6 - vW.z*1.8 + uTime*2.2);',
+      '  float caustic = pow(max(0.0, c1*0.6 + c2*0.4), 3.0);',
+      '  col += vec3(0.34,0.56,0.56)*caustic*0.6;',
+      '  float glint = pow(max(0.0, vWave*4.0 + 0.42), 6.0);',
+      '  col += vec3(0.88,0.97,1.0)*glint*0.28;',
+      '  float fogAmt = smoothstep(22.0, 65.0, length(vW.xz - cameraPosition.xz));',
+      '  col = mix(col, vec3(0.60,0.85,0.97), fogAmt*0.85);',
+      '  gl_FragColor = vec4(col,1.0);',
+      '}'
+    ].join('\n')
+  });
+  var water = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_W + 40, ROOM_L + 60, 72, 140), waterMat);
+  water.rotation.x = -Math.PI / 2;
+  scene.add(water);
 
-  // 顶部光带装饰
-  for (var z = -HALF_L + 4; z <= HALF_L - 4; z += 6) {
-    var strip = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 2.4), mat(0xf7e7c3));
-    strip.rotation.x = Math.PI / 2;
-    strip.position.set(0, WALL_H - 0.03, z);
-    scene.add(strip);
+  // 半透明蓝色玻璃廊壁（开放天空，不封顶）
+  var glass = new THREE.MeshBasicMaterial({ color:0xa8e2fb, transparent:true, opacity:0.11,
+    side:THREE.DoubleSide, depthWrite:false });
+  var glassL = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_L, WALL_H), glass);
+  glassL.rotation.y = Math.PI / 2; glassL.position.set(-HALF_W, WALL_H / 2, 0); scene.add(glassL);
+  var glassR = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_L, WALL_H), glass);
+  glassR.rotation.y = -Math.PI / 2; glassR.position.set(HALF_W, WALL_H / 2, 0); scene.add(glassR);
+  var glassB = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_W, WALL_H), glass);
+  glassB.position.set(0, WALL_H / 2, -HALF_L); scene.add(glassB);
+  var glassF = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_W, WALL_H), glass);
+  glassF.rotation.y = Math.PI; glassF.position.set(0, WALL_H / 2, HALF_L); scene.add(glassF);
+
+  // 两侧金色悬浮导轨
+  for (var s = -1; s <= 1; s += 2) {
+    var rail = new THREE.Mesh(new THREE.PlaneGeometry(0.06, ROOM_L - 2), mat(0xe8c470));
+    rail.rotation.y = s > 0 ? -Math.PI / 2 : Math.PI / 2;
+    rail.position.set(s * (HALF_W - 0.02), 4.15, 0);
+    scene.add(rail);
   }
 
   // ---------- 画作 ----------
@@ -233,11 +289,95 @@
     panels.push(mesh);
   });
 
-  // 入口处迎宾牌
-  var sign = new THREE.Mesh(new THREE.PlaneGeometry(7, 0.8), mat(0x1f1610));
-  sign.position.set(0, 4.4, HALF_L - 0.05);
+  // 入口处迎宾牌（蓝天金色）
+  var sign = new THREE.Mesh(new THREE.PlaneGeometry(7, 0.8),
+    new THREE.MeshBasicMaterial({ color:0x12588c, transparent:true, opacity:0.72 }));
+  sign.position.set(0, 4.5, HALF_L - 0.05);
   sign.rotation.y = Math.PI;
   scene.add(sign);
+
+  // ---------- 金色 / 黄色鱼群 ----------
+  var fishColors = [0xffd24a, 0xffb703, 0xffe68a, 0xf4a261, 0xffc300, 0xffdf73, 0xff9f1c, 0xffc857];
+  var fishes = [];
+
+  function createFish(color, size) {
+    var g = new THREE.Group();
+    var bodyMat = new THREE.MeshPhongMaterial({ color:color, emissive:color, emissiveIntensity:0.18,
+      shininess:90, specular:0xfff6cc });
+    var finMat = new THREE.MeshPhongMaterial({ color:color, emissive:color, emissiveIntensity:0.12,
+      shininess:60, side:THREE.DoubleSide, transparent:true, opacity:0.92 });
+    var body = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 8), bodyMat);
+    body.scale.set(0.5, 0.85, 1.8);   // 头部朝 +Z
+    g.add(body);
+    var tailPivot = new THREE.Group();
+    tailPivot.position.set(0, 0, -0.42);
+    var tail = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.4, 4), finMat);
+    tail.rotation.x = -Math.PI / 2;   // 锥尖朝 -Z
+    tail.scale.set(1.05, 1.0, 0.32);
+    tail.position.set(0, 0, -0.18);
+    tailPivot.add(tail);
+    g.add(tailPivot);
+    var dorsal = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.26, 3), finMat);
+    dorsal.position.set(0, 0.23, -0.05); dorsal.scale.set(1, 1, 0.35);
+    g.add(dorsal);
+    for (var side = -1; side <= 1; side += 2) {
+      var fin = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.22, 3), finMat);
+      fin.position.set(side * 0.14, -0.05, 0.12);
+      fin.rotation.z = side * Math.PI / 2.4;
+      fin.scale.set(1, 1, 0.35);
+      g.add(fin);
+    }
+    var eyeMat = new THREE.MeshBasicMaterial({ color:0x2a1a08 });
+    for (var e = -1; e <= 1; e += 2) {
+      var eye = new THREE.Mesh(new THREE.SphereGeometry(0.028, 6, 6), eyeMat);
+      eye.position.set(e * 0.11, 0.06, 0.30);
+      g.add(eye);
+    }
+    g.scale.setScalar(size);
+    return { group:g, tailPivot:tailPivot };
+  }
+
+  for (var fi = 0; fi < 34; fi++) {
+    var school = fi % 4;
+    var f = createFish(fishColors[fi % fishColors.length], 0.62 + (fi % 6) * 0.13);
+    f.phase = fi * 1.37;
+    f.speed = 0.24 + (fi % 7) * 0.035;
+    f.cx = (school === 0 ? -2.6 : school === 1 ? 2.6 : 0);
+    f.cz = -12 + school * 8;
+    f.cy = 0.8 + (fi % 6) * 0.52;
+    f.rx = 1.5 + (fi % 4) * 0.5;
+    f.rz = 3.6 + (fi % 5) * 0.6;
+    f.ry = 0.28 + (fi % 3) * 0.22;
+    f.dir = fi % 2 ? 1 : -1;
+    scene.add(f.group);
+    fishes.push(f);
+  }
+
+  function fishPos(f, t, out) {
+    var a = t * f.speed * f.dir + f.phase;
+    return out.set(
+      Math.max(-HALF_W + 0.7, Math.min(HALF_W - 0.7, f.cx + Math.cos(a) * f.rx)),
+      f.cy + Math.sin(a * 1.6) * f.ry,
+      Math.max(-HALF_L + 0.8, Math.min(HALF_L - 0.8, f.cz + Math.sin(a) * f.rz))
+    );
+  }
+  var fishA = new THREE.Vector3(), fishB = new THREE.Vector3();
+
+  // 上升气泡
+  var bubbles = [];
+  var bubbleMat = new THREE.MeshBasicMaterial({ color:0xe4f8ff, transparent:true, opacity:0.42 });
+  var bubbleGeo = new THREE.SphereGeometry(0.045, 6, 6);
+  for (var bi = 0; bi < 55; bi++) {
+    var b = new THREE.Mesh(bubbleGeo, bubbleMat);
+    var bs = 0.4 + (bi % 5) * 0.25;
+    b.scale.setScalar(bs);
+    b.position.set((Math.sin(bi * 12.9) * 0.5) * (ROOM_W - 1.6), (bi * 0.37) % WALL_H,
+      (Math.cos(bi * 7.3) * 0.5) * (ROOM_L - 2));
+    b.userData.speed = 0.22 + (bi % 6) * 0.07;
+    b.userData.phase = bi * 1.7;
+    scene.add(b);
+    bubbles.push(b);
+  }
 
   // ---------- 相机状态 ----------
   var yaw = 0;            // 面向 -z（展厅深处）
@@ -319,6 +459,25 @@
   function tick() {
     requestAnimationFrame(tick);
     var dt = Math.min(clock.getDelta(), 0.05);
+    var t = clock.elapsedTime;
+    uTime.value = t;
+
+    // 鱼群游动 + 摆尾
+    for (var k = 0; k < fishes.length; k++) {
+      var f = fishes[k];
+      fishPos(f, t, fishA);
+      fishPos(f, t + 0.06, fishB);
+      f.group.position.copy(fishA);
+      f.group.lookAt(fishB);
+      f.tailPivot.rotation.y = Math.sin(t * 8.0 + f.phase) * 0.58;
+    }
+    // 气泡上升
+    for (var q = 0; q < bubbles.length; q++) {
+      var b = bubbles[q];
+      b.position.y += b.userData.speed * dt;
+      b.position.x += Math.sin(t * 1.5 + b.userData.phase) * 0.004;
+      if (b.position.y > WALL_H) b.position.y = 0.05;
+    }
 
     if (press.left) yaw += TURN * dt;
     if (press.right) yaw -= TURN * dt;
