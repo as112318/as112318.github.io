@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>节日风景画廊 · 3D 展厅</title>
+<meta name="description" content="3D 虚拟展厅漫步浏览 20 张原创节日主题风景图，点击前进后退左右转，点击画作查看大图与购买。">
+<style>
+  html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#0e0b09;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; }
+  #canvasWrap { position:fixed; inset:0; }
+  canvas { display:block; touch-action:none; }
+
+  #hud { position:fixed; inset:0; pointer-events:none; }
+  .topbar { position:absolute; top:0; left:0; right:0; display:flex; justify-content:space-between;
+    align-items:center; padding:14px 18px; color:#f3e9dc; pointer-events:none; }
+  .topbar .title { font-size:15px; font-weight:700; letter-spacing:1px; text-shadow:0 1px 6px rgba(0,0,0,.6); }
+  .topbar a { pointer-events:auto; color:#f3e9dc; text-decoration:none; font-size:13px; opacity:.85;
+    border:1px solid rgba(255,255,255,.35); padding:5px 12px; border-radius:999px; backdrop-filter:blur(4px); }
+  .topbar a:hover { opacity:1; }
+
+  .hint { position:absolute; left:50%; bottom:118px; transform:translateX(-50%); color:#d8c9b8;
+    font-size:12.5px; background:rgba(20,14,10,.55); padding:5px 14px; border-radius:999px;
+    backdrop-filter:blur(4px); white-space:nowrap; }
+
+  .controls { position:absolute; left:0; right:0; bottom:18px; display:flex; justify-content:center;
+    gap:10px; pointer-events:none; }
+  .ctrl-group { display:flex; gap:8px; pointer-events:auto; }
+  .ctrl-btn { width:58px; height:58px; border-radius:16px; border:1px solid rgba(255,255,255,.25);
+    background:rgba(30,20,14,.72); color:#f5ecdf; font-size:21px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; user-select:none; -webkit-user-select:none;
+    backdrop-filter:blur(6px); transition:background .12s, transform .12s; touch-action:none; }
+  .ctrl-btn:active, .ctrl-btn.pressed { background:rgba(192,57,43,.9); transform:scale(.94); }
+  .ctrl-btn small { font-size:10px; display:block; margin-top:-2px; opacity:.8; }
+
+  /* 画作详情弹层 */
+  #detailModal { position:fixed; inset:0; background:rgba(12,8,5,.82); display:none; align-items:center;
+    justify-content:center; z-index:60; padding:18px; }
+  .dm { background:#fff; border-radius:16px; max-width:640px; width:100%; overflow:hidden; position:relative; }
+  .dm img { width:100%; display:block; max-height:56vh; object-fit:contain; background:#111; }
+  .dm-body { padding:14px 18px 18px; }
+  .dm-body h3 { font-size:17px; color:#2b2118; margin:0 0 4px; }
+  .dm-body .sub { font-size:12.5px; color:#8a7a6a; }
+  .dm-actions { display:flex; gap:10px; margin-top:12px; }
+  .dm-actions a, .dm-actions button { flex:1; text-align:center; text-decoration:none; border:none; cursor:pointer;
+    border-radius:10px; font-weight:600; font-size:14.5px; padding:11px 0; display:block; }
+  .dm-actions .dl-free { background:#0a8f4b; color:#fff; }
+  .dm-actions .buy { background:#c0392b; color:#fff; }
+  .dm-actions .close2 { background:#f1ece4; color:#2b2118; flex:0 0 92px; }
+  .dm .x { position:absolute; top:10px; right:14px; z-index:2; width:30px; height:30px; border-radius:50%;
+    background:rgba(0,0,0,.5); color:#fff; border:none; font-size:17px; cursor:pointer; }
+
+  /* 购买弹窗 */
+  #buyModal { position:fixed; inset:0; background:rgba(12,8,5,.8); display:none; align-items:center;
+    justify-content:center; z-index:70; padding:16px; }
+  .modal { background:#fff; border-radius:16px; max-width:380px; width:100%; padding:20px; position:relative; }
+  .modal h3 { font-size:16px; margin:0 0 4px; color:#2b2118; }
+  .modal .price { color:#c0392b; font-weight:800; font-size:21px; }
+  .modal .sub { font-size:12px; color:#8a7a6a; }
+  .modal img.qr { width:190px; height:190px; display:block; margin:12px auto 8px; border:1px solid #eadfd2; border-radius:10px; }
+  .modal .steps { font-size:12.5px; color:#5b4a3a; background:#fbf6ef; border:1px solid #eadfd2; border-radius:10px; padding:9px 12px; }
+  .modal .steps div { margin:3px 0; }
+  .modal .x { position:absolute; top:10px; right:14px; border:none; background:none; font-size:20px; cursor:pointer; color:#b5a592; }
+
+  #loading { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; color:#d8c9b8;
+    background:#0e0b09; z-index:90; font-size:14px; letter-spacing:1px; }
+</style>
+</head>
+<body>
+
+<div id="canvasWrap"></div>
+<div id="loading">正在搭建展厅…</div>
+
+<div id="hud">
+  <div class="topbar">
+    <div class="title">🏛 节日风景画廊 · 3D 展厅</div>
+    <a href="../">← 平面版</a>
+  </div>
+  <div class="hint" id="hint">点下方按钮或拖动画面环顾 · 点击画作查看详情</div>
+
+  <div class="controls">
+    <div class="ctrl-group">
+      <button class="ctrl-btn" id="btnLeft" title="左转">⟲</button>
+      <button class="ctrl-btn" id="btnFwd" title="前进">⬆</button>
+      <button class="ctrl-btn" id="btnBack" title="后退">⬇</button>
+      <button class="ctrl-btn" id="btnRight" title="右转">⟳</button>
+    </div>
+  </div>
+</div>
+
+<div id="detailModal">
+  <div class="dm">
+    <button class="x" id="dmClose">×</button>
+    <img id="dmImg" alt="">
+    <div class="dm-body">
+      <h3 id="dmTitle"></h3>
+      <div class="sub" id="dmSub"></div>
+      <div class="dm-actions" id="dmActions"></div>
+    </div>
+  </div>
+</div>
+
+<div id="buyModal">
+  <div class="modal">
+    <button class="x" id="bmClose">×</button>
+    <h3 id="bmTitle"></h3>
+    <div class="price">¥0.10</div>
+    <div class="sub" id="bmSub"></div>
+    <img class="qr" src="../qr-alipay.jpg" alt="支付宝收款码">
+    <div class="steps">
+      <div>1️⃣ 支付宝扫码支付对应金额</div>
+      <div>2️⃣ 付款备注写图片编号</div>
+      <div>3️⃣ 截图发至 <b>1399599628@qq.com</b></div>
+      <div>4️⃣ 24 小时内收到 2K 无水印原图</div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  var ITEMS = [
+    { id:1,  name:"春节 · 古城烟花夜",   file:"春节古城烟花",   tag:"春节", free:false },
+    { id:2,  name:"春节 · 江南水乡年夜", file:"春节江南水乡年夜", tag:"春节", free:false },
+    { id:3,  name:"春节 · 灯笼老街",     file:"春节灯笼老街",   tag:"春节", free:false },
+    { id:4,  name:"春节 · 红梅雪景",     file:"春节红梅雪景",   tag:"春节", free:false },
+    { id:5,  name:"春节 · 舞龙夜景",     file:"春节舞龙夜景",   tag:"春节", free:false },
+    { id:6,  name:"春节 · 雪乡灯笼夜",   file:"春节雪乡灯笼夜", tag:"春节", free:false },
+    { id:7,  name:"元宵 · 灯会夜市",     file:"元宵灯会夜市",   tag:"元宵", free:true },
+    { id:8,  name:"元宵 · 圆月古塔",     file:"元宵圆月古塔",   tag:"元宵", free:false },
+    { id:9,  name:"元宵 · 河灯漂放",     file:"元宵河灯漂放",   tag:"元宵", free:false },
+    { id:10, name:"端午 · 龙舟竞渡",     file:"端午龙舟竞渡",   tag:"端午", free:true },
+    { id:11, name:"端午 · 艾草粽香窗景", file:"端午艾草粽香窗景", tag:"端午", free:false },
+    { id:12, name:"七夕 · 银河鹊桥",     file:"七夕银河鹊桥",   tag:"七夕", free:true },
+    { id:13, name:"七夕 · 荷塘月色",     file:"七夕荷塘月色",   tag:"七夕", free:false },
+    { id:14, name:"中秋 · 满月湖畔",     file:"中秋满月湖畔",   tag:"中秋", free:true },
+    { id:15, name:"中秋 · 桂花山月",     file:"中秋桂花山月",   tag:"中秋", free:false },
+    { id:16, name:"中秋 · 月下古镇",     file:"中秋月下古镇",   tag:"中秋", free:false },
+    { id:17, name:"中秋 · 稻田明月",     file:"中秋稻田明月",   tag:"中秋", free:false },
+    { id:18, name:"国庆 · 山河日出",     file:"国庆山河日出",   tag:"国庆", free:true },
+    { id:19, name:"元旦 · 新年日出云海", file:"元旦新年日出云海", tag:"元旦", free:true },
+    { id:20, name:"元旦 · 雪原晨曦",     file:"元旦雪原晨曦",   tag:"元旦", free:false }
+  ];
+
+  if (typeof THREE === 'undefined') {
+    document.getElementById('loading').textContent = '3D 组件加载失败，请刷新重试或返回平面版';
+    return;
+  }
+
+  // ---------- 展厅参数 ----------
+  var ROOM_W = 14, ROOM_L = 40, WALL_H = 5.2;
+  var HALF_W = ROOM_W / 2, HALF_L = ROOM_L / 2;
+  var EYE = 1.62;
+
+  var scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0e0b09);
+  scene.fog = new THREE.Fog(0x0e0b09, 14, 40);
+
+  var camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 200);
+
+  var renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  document.getElementById('canvasWrap').appendChild(renderer.domElement);
+
+  // ---------- 材质与场景 ----------
+  function mat(color) { return new THREE.MeshBasicMaterial({ color: color }); }
+
+  // 地板（木色）+ 中央红毯
+  var floor = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_W, ROOM_L), mat(0x6b4a2f));
+  floor.rotation.x = -Math.PI / 2;
+  scene.add(floor);
+  var carpet = new THREE.Mesh(new THREE.PlaneGeometry(2.2, ROOM_L - 4), mat(0x5c1f1a));
+  carpet.rotation.x = -Math.PI / 2;
+  carpet.position.y = 0.02;
+  scene.add(carpet);
+
+  // 天花板
+  var ceil = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_W, ROOM_L), mat(0x1a130e));
+  ceil.rotation.x = Math.PI / 2;
+  ceil.position.y = WALL_H;
+  scene.add(ceil);
+
+  // 左右墙 & 端墙
+  function wall(w, h, color) { return new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat(color)); }
+  var wallL = wall(ROOM_L, WALL_H, 0x3a2a1e);
+  wallL.rotation.y = Math.PI / 2; wallL.position.set(-HALF_W, WALL_H / 2, 0); scene.add(wallL);
+  var wallR = wall(ROOM_L, WALL_H, 0x3a2a1e);
+  wallR.rotation.y = -Math.PI / 2; wallR.position.set(HALF_W, WALL_H / 2, 0); scene.add(wallR);
+  var wallB = wall(ROOM_W, WALL_H, 0x2e2118);
+  wallB.position.set(0, WALL_H / 2, -HALF_L); scene.add(wallB);
+  var wallF = wall(ROOM_W, WALL_H, 0x2e2118);
+  wallF.rotation.y = Math.PI;
+  wallF.position.set(0, WALL_H / 2, HALF_L); scene.add(wallF);
+
+  // 顶部光带装饰
+  for (var z = -HALF_L + 4; z <= HALF_L - 4; z += 6) {
+    var strip = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 2.4), mat(0xf7e7c3));
+    strip.rotation.x = Math.PI / 2;
+    strip.position.set(0, WALL_H - 0.03, z);
+    scene.add(strip);
+  }
+
+  // ---------- 画作 ----------
+  var loader = new THREE.TextureLoader();
+  var panels = [];   // {mesh, item}
+  var PW = 2.55, PH = 1.47;   // 画面尺寸 16:9 左右
+
+  ITEMS.forEach(function (it, i) {
+    var side = i < 10 ? 'L' : 'R';         // 左墙 10 幅，右墙 10 幅
+    var idx = i % 10;
+    var zPos = -HALF_L + 2.6 + idx * ((ROOM_L - 5.2) / 9);   // 均匀分布
+    var xPos = side === 'L' ? -HALF_W + 0.06 : HALF_W - 0.06;
+    var rotY = side === 'L' ? Math.PI / 2 : -Math.PI / 2;
+
+    // 画框底板（描金/绿色区分免费付费）
+    var frameColor = it.free ? 0x2e7d4f : 0xb08a3e;
+    var frame = new THREE.Mesh(new THREE.PlaneGeometry(PW + 0.18, PH + 0.18), mat(frameColor));
+    frame.position.set(xPos, 2.15, zPos);
+    frame.rotation.y = rotY;
+    scene.add(frame);
+
+    var src = it.free ? ('../free/' + it.file + '.jpg') : ('../img/' + it.file + '.jpg');
+    var tex = loader.load(src);
+    var mesh = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), new THREE.MeshBasicMaterial({ map: tex }));
+    mesh.position.set(side === 'L' ? xPos + 0.03 : xPos - 0.03, 2.15, zPos);
+    mesh.rotation.y = rotY;
+    mesh.userData.item = it;
+    scene.add(mesh);
+    panels.push(mesh);
+  });
+
+  // 入口处迎宾牌
+  var sign = new THREE.Mesh(new THREE.PlaneGeometry(7, 0.8), mat(0x1f1610));
+  sign.position.set(0, 4.4, HALF_L - 0.05);
+  sign.rotation.y = Math.PI;
+  scene.add(sign);
+
+  // ---------- 相机状态 ----------
+  var yaw = 0;            // 面向 -z（展厅深处）
+  var pitch = 0;
+  var pos = new THREE.Vector3(0, EYE, HALF_L - 2.2);
+  updateCamera();
+
+  function updateCamera() {
+    camera.position.copy(pos);
+    camera.rotation.order = 'YXZ';
+    camera.rotation.y = yaw;
+    camera.rotation.x = pitch;
+  }
+
+  // ---------- 输入 ----------
+  var keys = {};
+  var dragState = null;
+  var press = { fwd: 0, back: 0, left: 0, right: 0 };
+
+  function bindBtn(id, key) {
+    var el = document.getElementById(id);
+    function down(e) { e.preventDefault(); press[key] = 1; el.classList.add('pressed'); }
+    function up(e) { if (e) e.preventDefault(); press[key] = 0; el.classList.remove('pressed'); }
+    el.addEventListener('pointerdown', down);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointerleave', function () { press[key] = 0; el.classList.remove('pressed'); });
+    el.addEventListener('pointercancel', function () { press[key] = 0; el.classList.remove('pressed'); });
+  }
+  bindBtn('btnFwd', 'fwd'); bindBtn('btnBack', 'back');
+  bindBtn('btnLeft', 'left'); bindBtn('btnRight', 'right');
+
+  window.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') press.fwd = 1;
+    if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') press.back = 1;
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') press.left = 1;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') press.right = 1;
+  });
+  window.addEventListener('keyup', function (e) {
+    if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') press.fwd = 0;
+    if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') press.back = 0;
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') press.left = 0;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') press.right = 0;
+  });
+
+  // 拖拽环顾 + 点击画作
+  var canvasEl = renderer.domElement;
+  var ray = new THREE.Raycaster();
+  var pointer = new THREE.Vector2();
+
+  canvasEl.addEventListener('pointerdown', function (e) {
+    dragState = { x: e.clientX, y: e.clientY, moved: 0, yaw: yaw, pitch: pitch };
+  });
+  window.addEventListener('pointermove', function (e) {
+    if (!dragState) return;
+    var dx = e.clientX - dragState.x, dy = e.clientY - dragState.y;
+    dragState.moved = Math.max(dragState.moved, Math.abs(dx) + Math.abs(dy));
+    yaw = dragState.yaw - dx * 0.0045;
+    pitch = Math.max(-0.5, Math.min(0.5, dragState.pitch - dy * 0.0035));
+  });
+  window.addEventListener('pointerup', function (e) {
+    if (!dragState) return;
+    var moved = dragState.moved;
+    dragState = null;
+    if (moved < 7 && e.target === canvasEl) {
+      // 点击 → 射线拾取画作
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      ray.setFromCamera(pointer, camera);
+      var hits = ray.intersectObjects(panels, false);
+      if (hits.length) openDetail(hits[0].object.userData.item);
+    }
+  });
+
+  // ---------- 主循环 ----------
+  var clock = new THREE.Clock();
+  var SPEED = 3.6;      // m/s
+  var TURN = 1.7;       // rad/s
+
+  function tick() {
+    requestAnimationFrame(tick);
+    var dt = Math.min(clock.getDelta(), 0.05);
+
+    if (press.left) yaw += TURN * dt;
+    if (press.right) yaw -= TURN * dt;
+
+    var mv = (press.fwd ? 1 : 0) - (press.back ? 1 : 0);
+    if (mv !== 0) {
+      var fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+      pos.x += fx * SPEED * dt * mv;
+      pos.z += fz * SPEED * dt * mv;
+      // 碰撞：限制在展厅内部
+      pos.x = Math.max(-HALF_W + 0.9, Math.min(HALF_W - 0.9, pos.x));
+      pos.z = Math.max(-HALF_L + 1.0, Math.min(HALF_L - 1.0, pos.z));
+    }
+    updateCamera();
+    renderer.render(scene, camera);
+  }
+  tick();
+  document.getElementById('loading').style.display = 'none';
+
+  window.addEventListener('resize', function () {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  // ---------- 画作详情 ----------
+  var detailModal = document.getElementById('detailModal');
+  var buyModal = document.getElementById('buyModal');
+
+  function openDetail(it) {
+    var code = '#' + (it.id < 10 ? '0' + it.id : it.id);
+    document.getElementById('dmImg').src = it.free ? ('../free/' + it.file + '.jpg') : ('../img/' + it.file + '.jpg');
+    document.getElementById('dmTitle').textContent = it.name;
+    document.getElementById('dmSub').textContent = '编号 ' + code + ' · ' + it.tag + '主题 · ' +
+      (it.free ? '免费下载（1600px 无水印 JPG）' : '预览图为带水印样图 · 高清原图 2K 无水印 PNG');
+    var actions = document.getElementById('dmActions');
+    actions.innerHTML = '';
+    if (it.free) {
+      var a = document.createElement('a');
+      a.className = 'dl-free'; a.textContent = '免费下载'; a.href = '../free/' + it.file + '.jpg';
+      a.download = it.name + '.jpg';
+      actions.appendChild(a);
+    } else {
+      var b = document.createElement('button');
+      b.className = 'buy'; b.textContent = '¥0.1 购买高清原图';
+      b.addEventListener('click', function () {
+        detailModal.style.display = 'none';
+        document.getElementById('bmTitle').textContent = '购买原图 · ' + it.name;
+        document.getElementById('bmSub').textContent = '编号 ' + code + ' ｜ 单张 2K 无水印原图（整套 14 张 ¥0.90）';
+        buyModal.style.display = 'flex';
+      });
+      actions.appendChild(b);
+    }
+    var c = document.createElement('button');
+    c.className = 'close2'; c.textContent = '关闭';
+    c.addEventListener('click', function () { detailModal.style.display = 'none'; });
+    actions.appendChild(c);
+    detailModal.style.display = 'flex';
+  }
+
+  document.getElementById('dmClose').addEventListener('click', function () { detailModal.style.display = 'none'; });
+  detailModal.addEventListener('click', function (e) { if (e.target === detailModal) detailModal.style.display = 'none'; });
+  document.getElementById('bmClose').addEventListener('click', function () { buyModal.style.display = 'none'; });
+  buyModal.addEventListener('click', function (e) { if (e.target === buyModal) buyModal.style.display = 'none'; });
+})();
+</script>
+</body>
+</html>
