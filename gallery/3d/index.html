@@ -473,10 +473,13 @@
     return mesh;
   }
   var avatar = new THREE.Group();
-  var bodyLift = new THREE.Group();
-  bodyLift.position.y = 0.06 + (0.98 - 0.5) * AV_H;   // 靴底落在步道平面
+  var bodyLift = new THREE.Group();   // 真 3D 模型以靴底为 y=0 基准，容器不再整体抬升
+  bodyLift.position.y = 0;
   var body = new THREE.Group(); bodyLift.add(body);
-  var fallback = new THREE.Group(); body.add(fallback);
+  var figureGroup = new THREE.Group(); body.add(figureGroup);   // 人物本体（第一人称时整体隐藏）
+  var fallback = new THREE.Group();
+  fallback.position.y = 0.06 + (0.98 - 0.5) * AV_H;   // 弧面回退形态单独补偿贴图中心偏移
+  figureGroup.add(fallback);
   var figFront = curvedFace(true, 'hanli-front.png');
   var figBack  = curvedFace(false, 'hanli-back.png');
   fallback.add(figFront); fallback.add(figBack);
@@ -494,6 +497,36 @@
   // ---------- 真 3D GLB 模型：基于韩立 1:1 原图生成，PBR 材质 ----------
   var useModel = false;
   var modelMorphs = [];
+  // ---------- 手中长剑：中式修士剑（剑格、缠绳柄、四棱剑尖） ----------
+  function buildSword() {
+    var g = new THREE.Group();
+    var steel = new THREE.MeshStandardMaterial({ color: 0xdfeaf5, metalness: 0.92, roughness: 0.22 });
+    var ridge = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.95, roughness: 0.12 });
+    var guardMat = new THREE.MeshStandardMaterial({ color: 0x39577a, metalness: 0.75, roughness: 0.35 });
+    var gripMat = new THREE.MeshStandardMaterial({ color: 0x1e2733, roughness: 0.85 });
+    var bindMat = new THREE.MeshStandardMaterial({ color: 0x6f849c, metalness: 0.5, roughness: 0.5 });
+    function add(geo, m, x, y, z, rx, ry, rz) {
+      var o = new THREE.Mesh(geo, m);
+      o.position.set(x, y, z);
+      if (rx || ry || rz) o.rotation.set(rx || 0, ry || 0, rz || 0);
+      g.add(o); return o;
+    }
+    add(new THREE.CylinderGeometry(0.028, 0.030, 0.22, 12), gripMat, 0, -0.11, 0);
+    for (var i = 0; i < 7; i++)
+      add(new THREE.TorusGeometry(0.030, 0.005, 6, 12), bindMat, 0, -0.20 + i * 0.03, 0, Math.PI / 2, 0, 0);
+    add(new THREE.SphereGeometry(0.038, 12, 10), guardMat, 0, -0.235, 0);
+    add(new THREE.BoxGeometry(0.28, 0.035, 0.07), guardMat, 0, 0.015, 0);
+    add(new THREE.SphereGeometry(0.035, 10, 8), guardMat, -0.14, 0.015, 0);
+    add(new THREE.SphereGeometry(0.035, 10, 8), guardMat,  0.14, 0.015, 0);
+    add(new THREE.BoxGeometry(0.062, 0.80, 0.014), steel, 0, 0.43, 0);
+    add(new THREE.BoxGeometry(0.010, 0.80, 0.020), ridge, 0, 0.43, 0);
+    add(new THREE.CylinderGeometry(0, 0.045, 0.14, 4), steel, 0, 0.90, 0, 0, Math.PI / 4, 0);
+    // 右手位置（body 空间，靴底 y=0），由 GLB 手部顶点坐标换算，剑尖斜指前下方外侧
+    g.position.set(-0.44, 1.04, -0.01);
+    g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0),
+      new THREE.Vector3(-0.10, -0.88, -0.45).normalize());
+    return g;
+  }
   // 单一整体网格上做连续顶点形变：下半身按左右腿交替前后摆动，袍摆随动，无接缝断裂
   function addWalkMorph(mesh) {
     var geo = mesh.geometry, p = geo.attributes.position;
@@ -545,7 +578,8 @@
       wrap.scale.setScalar(s);
       wrap.position.set(-ctr.x * s, -box.min.y * s, -ctr.z * s);
       wrap.rotation.y = Math.PI;   // 使正面朝向人物前进方向 -Z
-      body.add(wrap);
+      figureGroup.add(wrap);
+      body.add(buildSword());      // 剑不随第一人称隐藏，视线下方可看到剑尖
       fallback.visible = false;
       useModel = true;
       updateCamera();
@@ -570,9 +604,11 @@
       camera.position.set(pos.x + Math.sin(ang) * d * cp, 2.2 + Math.sin(pitch) * 2.6, pos.z + Math.cos(ang) * d * cp);
       camera.lookAt(pos.x, 1.55, pos.z);
     } else {
-      camera.position.set(pos.x, EYE + 0.05, pos.z);
+      // 第一人称：眼高按 2.35m 真 3D 人物设定（约 2.20m），不再停留在旧 1.67m 的胸口位置
+      camera.position.set(pos.x, AV_H * 0.91 + 0.06, pos.z);
       camera.rotation.order = 'YXZ'; camera.rotation.y = yaw + orbit; camera.rotation.x = pitch * 0.6;
     }
+    figureGroup.visible = thirdPerson;   // 隐藏自身，避免第一人称相机穿进人物网格
     // GLB 真 3D 模型可任意角度环绕；仅在弧面回退形态下切换正/背面
     if (!useModel) {
       var facing = Math.cos(orbit);
