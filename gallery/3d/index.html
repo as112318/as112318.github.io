@@ -142,7 +142,11 @@
   function mat(color) { return new THREE.MeshBasicMaterial({ color: color }); }
 
   // ---------- 真实风景蓝天云层全景（缓慢漂移） ----------
-  var skyTex = new THREE.TextureLoader().load('../assets/sky.jpg');
+  var skyTex = new THREE.TextureLoader().load('../assets/sky.jpg', undefined, undefined, function () {
+    var fb = new THREE.TextureLoader().load('https://as112318.github.io/gallery/assets/sky.jpg');
+    fb.encoding = THREE.sRGBEncoding; fb.wrapS = THREE.RepeatWrapping; fb.wrapT = THREE.ClampToEdgeWrapping;
+    if (typeof skyMat !== 'undefined') skyMat.uniforms.uSky.value = fb;
+  });
   skyTex.encoding = THREE.sRGBEncoding;
   skyTex.wrapS = THREE.RepeatWrapping;
   skyTex.wrapT = THREE.ClampToEdgeWrapping;
@@ -246,14 +250,13 @@
   naturalRainbow(128, 15, 0.30, -175, -14);
   naturalRainbow(140, 9,  0.11, -176, -14);   // 淡弱的副虹
 
-  // ---------- 中式画轴装裱材质（绫绢镶边 + 木轴杆 + 玉轴头） ----------
-  var silkMat = new THREE.MeshBasicMaterial({ color: 0xe8dfcf, side: THREE.DoubleSide });
-  var silkInnerMat = new THREE.MeshBasicMaterial({ color: 0xd7c9b2, side: THREE.DoubleSide });
-  var goldMat = mat(0xb9975e);
-  var woodMat = new THREE.MeshLambertMaterial({ color: 0x5c3b25 });
-  var capMat = new THREE.MeshLambertMaterial({ color: 0xe4dcc8 });
-  var cordMat = mat(0x9c7b4a);
-  var baseMat = new THREE.MeshLambertMaterial({ color: 0x6b4a32 });
+  // ---------- 中式画轴装裱（素绢素绫 + 粗红木轴杆，无金色圣旨色、无挂绳） ----------
+  var silkMat = new THREE.MeshBasicMaterial({ color: 0xe4e2d9, side: THREE.DoubleSide });
+  var silkInnerMat = new THREE.MeshBasicMaterial({ color: 0xc7d0cc, side: THREE.DoubleSide });
+  var lineMat = mat(0x6d5a46);
+  var woodMat = new THREE.MeshLambertMaterial({ color: 0x46291a });
+  var capMat = new THREE.MeshLambertMaterial({ color: 0x75513a });
+  var baseMat = new THREE.MeshLambertMaterial({ color: 0x5a3c28 });
 
   // ---------- 地球之眼湖面（水下锦鲤清晰可见） ----------
   var RIPPLE_COUNT = 8;
@@ -334,8 +337,17 @@
 
   // ---------- 水下写实锦鲤（明显可见，时不时从湖底游过） ----------
   var fishTexNames = ['../fish/koi-gold.png', '../fish/koi-kohaku.png', '../fish/goldfish.png'];
-  var fishTextures = fishTexNames.map(function (u) {
-    var t = new THREE.TextureLoader().load(u); t.encoding = THREE.sRGBEncoding; return t;
+  var fishTextures = fishTexNames.map(function (u, idx) {
+    var t = new THREE.TextureLoader().load(u, undefined, undefined, function () {
+      var fb = new THREE.TextureLoader().load('https://as112318.github.io/gallery/' + u.replace('../', ''));
+      fb.encoding = THREE.sRGBEncoding;
+      if (typeof fishes !== 'undefined') {
+        for (var j = idx; j < fishes.length; j += 3) {
+          fishes[j].mesh.material.map = fb; fishes[j].mesh.material.needsUpdate = true;
+        }
+      }
+    });
+    t.encoding = THREE.sRGBEncoding; return t;
   });
   var fishes = [];
   for (var fi = 0; fi < 15; fi++) {
@@ -385,53 +397,50 @@
     holder.rotation.y = rotY;
     scene.add(holder);
 
-    // 中式画轴装裱：绫绢天地边 + 隔水绫条 + 细金画框 + 上下木轴杆与玉轴头 + 挂绳
-    var silk = new THREE.Mesh(new THREE.PlaneGeometry(PW + 1.32, PH + 1.36), silkMat);
+    // 中式画轴装裱：素绢天地边 + 淡青隔水 + 素褐细线 + 粗红木天地杆（无金色、无挂绳）
+    var silk = new THREE.Mesh(new THREE.PlaneGeometry(PW + 1.46, PH + 1.50), silkMat);
     silk.position.set(0, PANEL_Y, -0.02); holder.add(silk);
     [-1, 1].forEach(function (s) {
-      var band = new THREE.Mesh(new THREE.PlaneGeometry(PW + 0.34, 0.22), silkInnerMat);
-      band.position.set(0, PANEL_Y + s * (PH / 2 + 0.16), -0.005); holder.add(band);
+      var band = new THREE.Mesh(new THREE.PlaneGeometry(PW + 0.38, 0.24), silkInnerMat);
+      band.position.set(0, PANEL_Y + s * (PH / 2 + 0.17), -0.005); holder.add(band);
     });
-    var frame = new THREE.Mesh(new THREE.PlaneGeometry(PW + 0.16, PH + 0.16), goldMat);
+    var frame = new THREE.Mesh(new THREE.PlaneGeometry(PW + 0.14, PH + 0.14), lineMat);
     frame.position.set(0, PANEL_Y, 0.006); holder.add(frame);
     var pm = new THREE.MeshBasicMaterial({ color: 0xdfd9cf });
     var mesh = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), pm);
     mesh.position.set(0, PANEL_Y, 0.02); mesh.userData.item = it;
     (function (material, name) {
-      function tryTex(url, fallback) {
-        loader.load(url, function (tex) {
+      var queue = [
+        '../tn/' + name + '.jpg',
+        '../free/' + name + '.jpg',
+        'https://as112318.github.io/gallery/tn/' + encodeURIComponent(name) + '.jpg'
+      ];
+      function tryTex(idx) {
+        if (idx >= queue.length) return;
+        loader.load(queue[idx], function (tex) {
           tex.encoding = THREE.sRGBEncoding;
           material.map = tex; material.color.setHex(0xffffff); material.needsUpdate = true;
-        }, undefined, function () { if (fallback) tryTex(fallback, null); });
+        }, undefined, function () { tryTex(idx + 1); });
       }
-      tryTex('../tn/' + name + '.jpg', '../free/' + name + '.jpg');
+      tryTex(0);
     })(pm, it.file);
     holder.add(mesh); panels.push(mesh);
 
-    // 天杆 / 地杆（水平圆木轴 + 两端玉轴头）
-    var rodLen = PW + 1.72;
-    var topRodY = PANEL_Y + PH / 2 + 0.74, botRodY = PANEL_Y - PH / 2 - 0.74;
-    [[topRodY, 0.085], [botRodY, 0.125]].forEach(function (rd) {
-      var rod = new THREE.Mesh(new THREE.CylinderGeometry(rd[1], rd[1], rodLen, 14), woodMat);
-      rod.rotation.z = Math.PI / 2; rod.position.set(0, rd[0], 0.06); holder.add(rod);
+    // 粗壮天杆 / 地杆：深红木轴 + 素木轴头（地杆更粗，无挂绳）
+    var rodLen = PW + 1.90;
+    var topRodY = PANEL_Y + PH / 2 + 0.78, botRodY = PANEL_Y - PH / 2 - 0.78;
+    [[topRodY, 0.19], [botRodY, 0.29]].forEach(function (rd) {
+      var rod = new THREE.Mesh(new THREE.CylinderGeometry(rd[1], rd[1], rodLen, 18), woodMat);
+      rod.rotation.z = Math.PI / 2; rod.position.set(0, rd[0], 0.10); holder.add(rod);
       [-1, 1].forEach(function (s) {
-        var cap = new THREE.Mesh(new THREE.CylinderGeometry(rd[1] * 1.30, rd[1] * 1.30, 0.24, 14), capMat);
+        var cap = new THREE.Mesh(new THREE.CylinderGeometry(rd[1] * 1.22, rd[1] * 1.22, 0.42, 18), capMat);
         cap.rotation.z = Math.PI / 2;
-        cap.position.set(s * (rodLen / 2 + 0.10), rd[0], 0.06); holder.add(cap);
+        cap.position.set(s * (rodLen / 2 + 0.19), rd[0], 0.10); holder.add(cap);
       });
     });
-    // 挂绳（天杆上方倒 V 形）与两条惊燕垂带
-    [-1, 1].forEach(function (s) {
-      var dx = s * PW * 0.34, dy = 0.52, len = Math.sqrt(dx * dx + dy * dy);
-      var cord = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, len, 6), cordMat);
-      cord.position.set(dx / 2, topRodY + dy / 2, 0.06);
-      cord.rotation.z = Math.atan2(dx, dy); holder.add(cord);
-      var yan = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.70), silkInnerMat);
-      yan.position.set(s * PW * 0.30, topRodY - 0.38, 0.055); holder.add(yan);
-    });
     // 低矮木质展台
-    var plinth = new THREE.Mesh(new THREE.BoxGeometry(PW + 1.70, 0.20, 0.38), baseMat);
-    plinth.position.set(0, 0.10, -0.28); holder.add(plinth);
+    var plinth = new THREE.Mesh(new THREE.BoxGeometry(PW + 1.90, 0.22, 0.42), baseMat);
+    plinth.position.set(0, 0.11, -0.28); holder.add(plinth);
   });
 
   // ---------- 韩立：真 3D 动漫风蓝衣古装（立体建模，无纸片与接缝断裂） ----------
