@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://image-size-compressor-87327.app.workbuddy.host/sitemap.xml
