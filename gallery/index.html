@@ -135,12 +135,13 @@
 </nav>
 
 <div class="rail" id="rail"></div>
-<div class="counter" id="counter">01 / 20</div>
+<div class="counter" id="counter">NO.01 / 20 · ∞</div>
 
 <main id="gallery"></main>
 
 <div class="dock">
   <button class="tbtn on" id="blendBtn">🔗 无缝融合：开</button>
+  <button class="tbtn" id="autoBtn">▶ 自动漂流：关</button>
   <button class="tbtn on" id="fxBtn2">✨ 动态特效：开</button>
   <a class="tbtn" href="/" target="_blank" rel="noopener">🖼 图片压缩</a>
   <a class="tbtn" href="/stock/" target="_blank" rel="noopener">📈 行情看板</a>
@@ -177,41 +178,55 @@
   var counter = document.getElementById('counter');
   var progress = document.getElementById('progress');
   var frames = [];
+  var CYCLES = 3;          // 三段相同循环，滚动到边界无感回绕，形成无限长的照片流
+  var curIdx = 0;
+  var autoOn = false;
+
+  for (var cyc = 0; cyc < CYCLES; cyc++) {
+    ITEMS.forEach(function (it, i) {
+      var num = (it.id < 10 ? '0' : '') + it.id;
+      var src = 'hd/' + it.file + '.jpg';
+      var sec = document.createElement('section');
+      sec.className = 'frame';
+      sec.dataset.i = cyc * ITEMS.length + i;
+      var heroHTML = (i === 0)
+        ? '<div class="hero"><h1>节日风景<br>无限画廊</h1>' +
+          '<p>20 张原创节日主题高清风景 · 上下无缝相连 · 无限循环延伸<br>向下滚动开始观展，永不触底</p>' +
+          '<div class="tags"><span>🎨 全原创无水印</span><span>♾ 无限无缝循环</span>' +
+          '<span>📥 6 张免费下载</span><span>💎 14 张高清原图 ¥0.1 起</span></div></div>' +
+          '<div class="scroll-hint">↓ 向下滚动 / 按 ↓ 键浏览</div>'
+        : '';
+      sec.innerHTML =
+        '<div class="shot-wrap"><img class="shot" data-src="' + src + '" alt="' + it.name + '" draggable="false"></div>' +
+        '<div class="light"></div><div class="sheen"></div><div class="vignette"></div>' +
+        heroHTML +
+        '<div class="caption">' +
+          '<div class="kicker">' + it.tag + ' · NO.' + num + '</div>' +
+          '<h2>' + it.name + '</h2>' +
+          '<div class="meta"><span class="pill ' + (it.free ? 'free">免费下载' : 'paid">高清原图 ¥0.1') + '</span>' +
+          '<span>2560px 无水印展示 · 无限连播</span></div>' +
+          '<div class="actions">' +
+            '<a class="cbtn dl" href="download/?id=' + it.id + '" target="_blank" rel="noopener">⬇ 单独下载（新窗口）</a>' +
+            '<a class="cbtn ghost" href="download/" target="_blank" rel="noopener">📥 免费 / 付费下载专区</a>' +
+          '</div>' +
+        '</div>';
+      gallery.appendChild(sec);
+      frames.push(sec);
+    });
+  }
 
   ITEMS.forEach(function (it, i) {
-    var num = (it.id < 10 ? '0' : '') + it.id;
-    var src = 'hd/' + it.file + '.jpg';
-    var sec = document.createElement('section');
-    sec.className = 'frame';
-    sec.dataset.i = i;
-    var heroHTML = i === 0
-      ? '<div class="hero"><h1>节日风景<br>沉浸画廊</h1>' +
-        '<p>20 张原创节日主题高清风景 · 全屏无缝连播 · 动态光影<br>上下到底、张张相连，向下滚动开始观展</p>' +
-        '<div class="tags"><span>🎨 全原创无水印</span><span>📥 6 张免费下载</span>' +
-        '<span>💎 14 张高清原图 ¥0.1 起</span><span>🏛 3D 展厅</span></div></div>' +
-        '<div class="scroll-hint">↓ 向下滚动 / 按 ↓ 键浏览</div>'
-      : '';
-    sec.innerHTML =
-      '<div class="shot-wrap"><img class="shot" data-src="' + src + '" alt="' + it.name + '" draggable="false"></div>' +
-      '<div class="light"></div><div class="sheen"></div><div class="vignette"></div>' +
-      heroHTML +
-      '<div class="caption">' +
-        '<div class="kicker">' + it.tag + ' · NO.' + num + '</div>' +
-        '<h2>' + it.name + '</h2>' +
-        '<div class="meta"><span class="pill ' + (it.free ? 'free">免费下载' : 'paid">高清原图 ¥0.1') + '</span>' +
-        '<span>2560px 无水印展示</span></div>' +
-        '<div class="actions">' +
-          '<a class="cbtn dl" href="download/?id=' + it.id + '" target="_blank" rel="noopener">⬇ 单独下载（新窗口）</a>' +
-          '<a class="cbtn ghost" href="download/" target="_blank" rel="noopener">📥 免费 / 付费下载专区</a>' +
-        '</div>' +
-      '</div>';
-    gallery.appendChild(sec);
-    frames.push(sec);
-
     var dot = document.createElement('button');
     dot.title = it.name;
     dot.setAttribute('aria-label', it.name);
-    dot.addEventListener('click', function () { sec.scrollIntoView({ behavior:'smooth', block:'start' }); });
+    dot.addEventListener('click', function () {
+      var cycle = Math.floor(curIdx / ITEMS.length) * ITEMS.length;
+      var target = cycle + i;
+      if (target < 2) target = 2;
+      if (target > frames.length - 3) target = frames.length - 3;
+      autoOn = false; syncAutoBtn();
+      frames[target].scrollIntoView({ behavior:'smooth', block:'start' });
+    });
     rail.appendChild(dot);
   });
 
@@ -240,9 +255,17 @@
           frames[i].classList.toggle('inview', r.top < vh && r.bottom > 0);
         }
       }
-      dots.forEach(function (d, i) { d.classList.toggle('active', i === cur); });
-      counter.textContent = (cur + 1 < 10 ? '0' : '') + (cur + 1) + ' / 20';
-      progress.style.width = ((window.scrollY / Math.max(1, document.documentElement.scrollHeight - vh)) * 100).toFixed(2) + '%';
+      curIdx = cur;
+      // 无感回绕：到达中段边界时瞬间平移一整个循环周期，画面内容完全一致
+      var cycleH = frames[ITEMS.length].offsetTop;
+      if (cycleH > 0) {
+        if (window.scrollY < cycleH * 0.55) window.scrollBy(0, cycleH);
+        else if (window.scrollY > cycleH * 2.45) window.scrollBy(0, -cycleH);
+      }
+      var mod = cur % ITEMS.length;
+      dots.forEach(function (d, i) { d.classList.toggle('active', i === mod); });
+      counter.textContent = 'NO.' + (mod + 1 < 10 ? '0' : '') + (mod + 1) + ' / 20 · ∞';
+      progress.style.width = (((mod + 1) / ITEMS.length) * 100).toFixed(2) + '%';
       loadAround(cur);
       ticking = false;
     });
@@ -252,14 +275,24 @@
 
   document.addEventListener('keydown', function (e) {
     if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
-    var idx = Math.round(window.scrollY / window.innerHeight);
     if (e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ') {
-      e.preventDefault(); frames[Math.min(frames.length - 1, idx + 1)].scrollIntoView({ behavior:'smooth' });
+      e.preventDefault(); autoOn = false; syncAutoBtn();
+      frames[Math.min(frames.length - 2, curIdx + 1)].scrollIntoView({ behavior:'smooth' });
     } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
-      e.preventDefault(); frames[Math.max(0, idx - 1)].scrollIntoView({ behavior:'smooth' });
-    } else if (e.key === 'Home') { e.preventDefault(); frames[0].scrollIntoView({ behavior:'smooth' }); }
-    else if (e.key === 'End') { e.preventDefault(); frames[frames.length - 1].scrollIntoView({ behavior:'smooth' }); }
+      e.preventDefault(); autoOn = false; syncAutoBtn();
+      frames[Math.max(1, curIdx - 1)].scrollIntoView({ behavior:'smooth' });
+    }
   });
+
+  // 自动漂流：持续缓慢向下滚动，配合回绕形成无限画廊
+  var autoBtn = document.getElementById('autoBtn');
+  function syncAutoBtn() { autoBtn.classList.toggle('on', autoOn); autoBtn.textContent = '▶ 自动漂流：' + (autoOn ? '开' : '关'); }
+  autoBtn.addEventListener('click', function () { autoOn = !autoOn; syncAutoBtn(); });
+  function autoLoop() {
+    if (autoOn) window.scrollBy(0, 0.72);
+    requestAnimationFrame(autoLoop);
+  }
+  requestAnimationFrame(autoLoop);
 
   function toggle(btn, cls, label) {
     var on = document.body.classList.toggle(cls);
@@ -275,7 +308,14 @@
   }
   fxButtons.forEach(function (b) { if (b) b.addEventListener('click', function () { document.body.classList.toggle('fxoff'); setFx(); }); });
 
-  loadAround(0);
+  // 从中间循环起始处进入，保证上下都可无限回绕且首屏一致
+  var startH = frames[ITEMS.length].offsetTop;
+  if (startH > 0) {
+    document.documentElement.style.scrollBehavior = 'auto';
+    window.scrollTo(0, startH);
+    document.documentElement.style.scrollBehavior = '';
+  }
+  loadAround(ITEMS.length);
   onScroll();
 })();
 </script>
