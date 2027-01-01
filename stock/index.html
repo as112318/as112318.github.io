@@ -176,6 +176,7 @@
   </footer>
 </div>
 
+<script src="pool.js"></script>
 <script>
 (function () {
   "use strict";
@@ -340,7 +341,7 @@
   }
 
   // ---------- 指定股票池行情（纯数据，无建议） ----------
-  var POOL = ['sz003816', 'sz002139', 'sh600111', 'sh601958', 'sz002368', 'sh601899', 'sh600900', 'sh600549', 'sz300059', 'sz002472'];
+  var POOL = (window.POOL_CODES && window.POOL_CODES.length) ? window.POOL_CODES.slice() : ['sz003816', 'sz002139', 'sh600111', 'sh601958', 'sz002368', 'sh601899', 'sh600900', 'sh600549', 'sz300059', 'sz002472'];
 
   function loadPool() {
     return fetchTencent(POOL).then(function (data) {
