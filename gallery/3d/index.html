@@ -58,7 +58,7 @@
     <div class="title">☁️ 云湖画卷 · 3D 沉浸展厅</div>
     <div class="links">
       <button id="viewBtn">👤 第三人称</button>
-      <button id="turnBtn">🔄 转身看正面</button>
+      <button id="turnBtn">🔄 绕到正面</button>
       <a href="../">← 沉浸画廊</a>
       <a href="../download/" target="_blank" rel="noopener">⬇ 下载专区</a>
     </div>
@@ -123,7 +123,7 @@
   var GALLERY_L = 146, HALF_L = GALLERY_L / 2;
   var HALF_W = 7.2;                 // 展壁内表面距中轴 7.2m
   var PW = 11.0, PH = 6.4;          // 单幅画 11.0×6.4m ≈ 旧版 19 倍面积
-  var PANEL_Y = 4.05;               // 画心高度（底 0.85m，顶 7.25m）
+  var PANEL_Y = 4.45;               // 画心高度（含上下轴杆悬挂留出空间）
   var PITCH = 13.4;                 // 同侧相邻展壁中心距
   var EYE = 1.62;
 
@@ -246,30 +246,14 @@
   naturalRainbow(128, 15, 0.30, -175, -14);
   naturalRainbow(140, 9,  0.11, -176, -14);   // 淡弱的副虹
 
-  // ---------- 云白玉石展壁材质（替代黑色背景墙） ----------
-  function stoneTex() {
-    var c = document.createElement('canvas'); c.width = 512; c.height = 512;
-    var ctx = c.getContext('2d');
-    ctx.fillStyle = '#eee9df'; ctx.fillRect(0,0,512,512);
-    // 柔和云石纹理
-    for (var i = 0; i < 46; i++) {
-      var y = (i * 37) % 512;
-      ctx.strokeStyle = 'rgba(196,186,168,' + (0.05 + (i % 5) * 0.018) + ')';
-      ctx.lineWidth = 1 + (i % 3);
-      ctx.beginPath(); ctx.moveTo(0, y);
-      ctx.bezierCurveTo(150, y + (i % 7 - 3) * 14, 340, y - (i % 5 - 2) * 16, 512, y + (i % 9 - 4) * 7);
-      ctx.stroke();
-    }
-    var grd = ctx.createLinearGradient(0,0,0,512);
-    grd.addColorStop(0,'rgba(255,255,255,0.28)');
-    grd.addColorStop(0.7,'rgba(255,255,255,0)');
-    grd.addColorStop(1,'rgba(150,140,122,0.14)');
-    ctx.fillStyle = grd; ctx.fillRect(0,0,512,512);
-    var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
-  }
-  var stoneMat = new THREE.MeshBasicMaterial({ map: stoneTex(), side: THREE.DoubleSide });
-  var goldMat = mat(0xc9a86a);
-  var baseMat = new THREE.MeshLambertMaterial({ color: 0xddd7ca });
+  // ---------- 中式画轴装裱材质（绫绢镶边 + 木轴杆 + 玉轴头） ----------
+  var silkMat = new THREE.MeshBasicMaterial({ color: 0xe8dfcf, side: THREE.DoubleSide });
+  var silkInnerMat = new THREE.MeshBasicMaterial({ color: 0xd7c9b2, side: THREE.DoubleSide });
+  var goldMat = mat(0xb9975e);
+  var woodMat = new THREE.MeshLambertMaterial({ color: 0x5c3b25 });
+  var capMat = new THREE.MeshLambertMaterial({ color: 0xe4dcc8 });
+  var cordMat = mat(0x9c7b4a);
+  var baseMat = new THREE.MeshLambertMaterial({ color: 0x6b4a32 });
 
   // ---------- 地球之眼湖面（水下锦鲤清晰可见） ----------
   var RIPPLE_COUNT = 8;
@@ -401,19 +385,15 @@
     holder.rotation.y = rotY;
     scene.add(holder);
 
-    // 云白玉石展壁本体（宽于画面，留出白玉石边框）
-    var wall = new THREE.Mesh(new THREE.PlaneGeometry(PW + 0.85, PH + 1.05), stoneMat);
-    wall.position.set(0, PANEL_Y - 0.08, -0.06);
-    holder.add(wall);
-    // 底部石座 + 金色压线
-    var plinth = new THREE.Mesh(new THREE.BoxGeometry(PW + 1.05, 0.62, 0.42), baseMat);
-    plinth.position.set(0, 0.31, -0.28); holder.add(plinth);
-    var trim = new THREE.Mesh(new THREE.BoxGeometry(PW + 1.05, 0.055, 0.45), goldMat);
-    trim.position.set(0, 0.65, -0.28); holder.add(trim);
-    // 画面鎏金细框
-    var frame = new THREE.Mesh(new THREE.PlaneGeometry(PW + 0.18, PH + 0.18),
-      mat(it.free ? 0x5bb37c : 0xc9a86a));
-    frame.position.set(0, PANEL_Y, 0.005); holder.add(frame);
+    // 中式画轴装裱：绫绢天地边 + 隔水绫条 + 细金画框 + 上下木轴杆与玉轴头 + 挂绳
+    var silk = new THREE.Mesh(new THREE.PlaneGeometry(PW + 1.32, PH + 1.36), silkMat);
+    silk.position.set(0, PANEL_Y, -0.02); holder.add(silk);
+    [-1, 1].forEach(function (s) {
+      var band = new THREE.Mesh(new THREE.PlaneGeometry(PW + 0.34, 0.22), silkInnerMat);
+      band.position.set(0, PANEL_Y + s * (PH / 2 + 0.16), -0.005); holder.add(band);
+    });
+    var frame = new THREE.Mesh(new THREE.PlaneGeometry(PW + 0.16, PH + 0.16), goldMat);
+    frame.position.set(0, PANEL_Y, 0.006); holder.add(frame);
     var pm = new THREE.MeshBasicMaterial({ color: 0xdfd9cf });
     var mesh = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), pm);
     mesh.position.set(0, PANEL_Y, 0.02); mesh.userData.item = it;
@@ -427,47 +407,109 @@
       tryTex('../tn/' + name + '.jpg', '../free/' + name + '.jpg');
     })(pm, it.file);
     holder.add(mesh); panels.push(mesh);
+
+    // 天杆 / 地杆（水平圆木轴 + 两端玉轴头）
+    var rodLen = PW + 1.72;
+    var topRodY = PANEL_Y + PH / 2 + 0.74, botRodY = PANEL_Y - PH / 2 - 0.74;
+    [[topRodY, 0.085], [botRodY, 0.125]].forEach(function (rd) {
+      var rod = new THREE.Mesh(new THREE.CylinderGeometry(rd[1], rd[1], rodLen, 14), woodMat);
+      rod.rotation.z = Math.PI / 2; rod.position.set(0, rd[0], 0.06); holder.add(rod);
+      [-1, 1].forEach(function (s) {
+        var cap = new THREE.Mesh(new THREE.CylinderGeometry(rd[1] * 1.30, rd[1] * 1.30, 0.24, 14), capMat);
+        cap.rotation.z = Math.PI / 2;
+        cap.position.set(s * (rodLen / 2 + 0.10), rd[0], 0.06); holder.add(cap);
+      });
+    });
+    // 挂绳（天杆上方倒 V 形）与两条惊燕垂带
+    [-1, 1].forEach(function (s) {
+      var dx = s * PW * 0.34, dy = 0.52, len = Math.sqrt(dx * dx + dy * dy);
+      var cord = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, len, 6), cordMat);
+      cord.position.set(dx / 2, topRodY + dy / 2, 0.06);
+      cord.rotation.z = Math.atan2(dx, dy); holder.add(cord);
+      var yan = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.70), silkInnerMat);
+      yan.position.set(s * PW * 0.30, topRodY - 0.38, 0.055); holder.add(yan);
+    });
+    // 低矮木质展台
+    var plinth = new THREE.Mesh(new THREE.BoxGeometry(PW + 1.70, 0.20, 0.38), baseMat);
+    plinth.position.set(0, 0.10, -0.28); holder.add(plinth);
   });
 
-  // ---------- 韩立 1:1 古装形象（蓝衣+发髻，手脚随操作动画） ----------
-  var AV_H = 2.35, AV_W = AV_H * (512 / 896);
-  var texLoader = new THREE.TextureLoader();
-  function partTex(name) {
-    var t = texLoader.load('../assets/' + name);
-    t.encoding = THREE.sRGBEncoding; return t;
-  }
-  var PARTS = ['head', 'torso', 'armL', 'armR', 'lower'];
-  // 归一化画布内的肩/颈/胯枢轴坐标（与 make_assets.py 切片一致）
-  var PIVOTS = {
-    f: { head:[0.50,0.205], armL:[0.355,0.215], armR:[0.645,0.215], lower:[0.50,0.430], torso:[0.50,0.320] },
-    b: { head:[0.50,0.215], armL:[0.350,0.220], armR:[0.650,0.220], lower:[0.50,0.430], torso:[0.50,0.320] }
-  };
-  function buildFigure(view) {
-    var root = new THREE.Group();
-    var joints = {};
-    PARTS.forEach(function (pname) {
-      var pv = PIVOTS[view][pname];
-      var ox = (pv[0] - 0.5) * AV_W;
-      var oy = (0.5 - pv[1]) * AV_H;
-      var pivot = new THREE.Group();
-      pivot.position.set(ox, oy, 0);
-      var m = new THREE.Mesh(new THREE.PlaneGeometry(AV_W, AV_H),
-        new THREE.MeshBasicMaterial({ map: partTex('hanli-' + view + '-' + pname + '.png'),
-          transparent:true, alphaTest:0.02, depthWrite:false, side:THREE.DoubleSide, fog:false }));
-      m.position.set(-ox, -oy, 0);
-      m.renderOrder = 6;
-      pivot.add(m);
-      root.add(pivot);
-      joints[pname] = pivot;
-    });
-    return { root:root, joints:joints };
+  // ---------- 韩立：真 3D 动漫风蓝衣古装（立体建模，无纸片与接缝断裂） ----------
+  var ramp = new THREE.DataTexture(new Uint8Array([96,96,96,255, 176,176,176,255, 255,255,255,255]), 3, 1, THREE.RGBAFormat);
+  ramp.minFilter = ramp.magFilter = THREE.NearestFilter; ramp.needsUpdate = true;
+  function toon(hex) { return new THREE.MeshToonMaterial({ color: hex, gradientMap: ramp }); }
+  var mRobe  = toon(0x28558f), mRobeDS = toon(0x28558f);
+  var mLight = toon(0xdbe7f2), mLightDS = toon(0xdbe7f2);
+  var mDeep  = toon(0x1d3f70), mTrim  = toon(0x88acd4);
+  var mSkin  = toon(0xf0d3b8), mHair  = toon(0x181c26);
+  var mWood  = toon(0x7a5632), mGold  = toon(0xc9a86a);
+  var mBoot  = toon(0x262a34), mLip   = toon(0xc98d7a), mEye = mat(0x1b2230);
+  mRobeDS.side = THREE.DoubleSide; mLightDS.side = THREE.DoubleSide;
+
+  function add(parent, geo, material, x, y, z, sx, sy, sz) {
+    var o = new THREE.Mesh(geo, material);
+    o.position.set(x, y, z);
+    if (sx || sy || sz) o.scale.set(sx || 1, sy || 1, sz || 1);
+    parent.add(o);
+    return o;
   }
   var avatar = new THREE.Group();
-  var bodyLift = new THREE.Group();
-  bodyLift.position.y = 0.06 + (0.98 - 0.5) * AV_H;   // 让靴底准确落在步道平面
-  var figFront = buildFigure('f'), figBack = buildFigure('b');
-  bodyLift.add(figFront.root); bodyLift.add(figBack.root);
-  avatar.add(bodyLift);
+  var body = new THREE.Group(); avatar.add(body);
+
+  // 下袍与腰封
+  var skirt = new THREE.Group(); skirt.position.y = 1.02; body.add(skirt);
+  add(skirt, new THREE.CylinderGeometry(0.27, 0.54, 1.02, 18), mRobe, 0, -0.51, 0);
+  add(skirt, new THREE.CylinderGeometry(0.54, 0.56, 0.07, 18), mLight, 0, -0.99, 0);
+  add(skirt, new THREE.CylinderGeometry(0.30, 0.30, 0.13, 18), mDeep, 0, 0.02, 0);
+  add(skirt, new THREE.BoxGeometry(0.14, 0.12, 0.05), mGold, 0, 0.02, -0.30);
+  add(skirt, new THREE.BoxGeometry(0.055, 0.62, 0.025), mTrim, 0.12, -0.30, -0.28);
+
+  // 双腿与靴
+  function buildLeg(x) {
+    var lg = new THREE.Group(); lg.position.set(x, 0.92, 0); body.add(lg);
+    add(lg, new THREE.CylinderGeometry(0.095, 0.085, 0.62, 10), mDeep, 0, -0.31, 0);
+    add(lg, new THREE.BoxGeometry(0.17, 0.16, 0.29), mBoot, 0, -0.66, -0.05);
+    return lg;
+  }
+  var legL = buildLeg(-0.15), legR = buildLeg(0.15);
+
+  // 躯干、交领右衽、肩颈
+  var torso = new THREE.Group(); torso.position.y = 1.05; body.add(torso);
+  add(torso, new THREE.CylinderGeometry(0.33, 0.27, 0.60, 16), mRobe, 0, 0.30, 0);
+  var cL = add(torso, new THREE.BoxGeometry(0.075, 0.44, 0.03), mLight, -0.09, 0.36, -0.275); cL.rotation.z = -0.42;
+  var cR = add(torso, new THREE.BoxGeometry(0.075, 0.44, 0.03), mLight,  0.09, 0.36, -0.278); cR.rotation.z =  0.42;
+  var lp = add(torso, new THREE.BoxGeometry(0.075, 0.38, 0.035), mDeep, 0.11, 0.34, -0.292); lp.rotation.z = -0.48;
+  add(torso, new THREE.SphereGeometry(0.34, 16, 10), mRobe, 0, 0.58, 0, 1.18, 0.46, 0.72);
+  add(torso, new THREE.CylinderGeometry(0.075, 0.085, 0.14, 10), mSkin, 0, 0.68, 0);
+
+  // 双臂与宽袖（袖与臂一体绕肩摆动，走路不断裂）
+  function buildArm(x) {
+    var arm = new THREE.Group(); arm.position.set(x, 0.57, 0); torso.add(arm);
+    add(arm, new THREE.CylinderGeometry(0.105, 0.12, 0.34, 10), mRobe, 0, -0.17, 0);
+    add(arm, new THREE.CylinderGeometry(0.13, 0.29, 0.56, 14, 1, true), mRobeDS, 0, -0.44, 0);
+    add(arm, new THREE.CylinderGeometry(0.29, 0.30, 0.055, 14, 1, true), mLightDS, 0, -0.71, 0);
+    add(arm, new THREE.SphereGeometry(0.068, 10, 8), mSkin, 0, -0.74, 0);
+    return arm;
+  }
+  var armL = buildArm(-0.40), armR = buildArm(0.40);
+
+  // 头部：动漫五官 + 蓝衣发髻木簪 + 背后束发
+  var head = new THREE.Group(); head.position.set(0, 0.74, 0); torso.add(head);
+  add(head, new THREE.SphereGeometry(0.185, 18, 14), mSkin, 0, 0.19, 0, 0.92, 1.12, 0.92);
+  [-0.068, 0.068].forEach(function (ex) {
+    add(head, new THREE.BoxGeometry(0.052, 0.030, 0.012), mLight, ex, 0.215, -0.168);
+    add(head, new THREE.BoxGeometry(0.028, 0.026, 0.014), mEye,   ex, 0.213, -0.176);
+    add(head, new THREE.BoxGeometry(0.062, 0.012, 0.010), mHair,  ex, 0.262, -0.164);
+  });
+  add(head, new THREE.BoxGeometry(0.022, 0.036, 0.018), mSkin, 0, 0.162, -0.174);
+  add(head, new THREE.BoxGeometry(0.045, 0.012, 0.010), mLip,  0, 0.115, -0.168);
+  add(head, new THREE.SphereGeometry(0.195, 18, 14), mHair, 0, 0.24, 0.055, 0.98, 1.02, 0.90);
+  add(head, new THREE.SphereGeometry(0.105, 14, 10), mHair, 0, 0.45, 0.02);
+  var pin = add(head, new THREE.CylinderGeometry(0.014, 0.014, 0.32, 8), mWood, 0, 0.45, 0.02);
+  pin.rotation.z = Math.PI / 2;
+  add(head, new THREE.CylinderGeometry(0.055, 0.028, 0.52, 10), mHair, 0, 0.00, 0.17);
+  add(head, new THREE.BoxGeometry(0.26, 0.055, 0.05), mHair, 0, 0.315, -0.135);
+
   avatar.position.set(0, 0, HALF_L - 4.0);
   scene.add(avatar);
 
@@ -489,10 +531,7 @@
       camera.position.set(pos.x, EYE + 0.05, pos.z);
       camera.rotation.order = 'YXZ'; camera.rotation.y = yaw + orbit; camera.rotation.x = pitch * 0.6;
     }
-    // 按相机相对人物朝向自动切换正/背面 1:1 贴图
-    var facing = Math.cos(orbit);
-    figBack.root.visible = thirdPerson && facing >= 0;
-    figFront.root.visible = !thirdPerson || facing < 0;
+    // 真 3D 模型无需正背面贴图切换，环绕相机即可看到各角度
   }
   updateCamera();
 
@@ -503,7 +542,7 @@
   });
   document.getElementById('turnBtn').addEventListener('click', function () {
     orbit = Math.abs(orbit) < 1 ? Math.PI : 0;
-    this.textContent = Math.abs(orbit) < 1 ? '🔄 转身看正面' : '🔄 转身看背面';
+    this.textContent = Math.abs(orbit) < 1 ? '🔄 绕到正面' : '🔄 绕到背面';
     updateCamera();
   });
 
@@ -603,22 +642,20 @@
       walkPhase += dt * (mv > 0 ? 7.4 : -6.8);
       orbit += (0 - orbit) * Math.min(1, dt * 2.2);   // 前行时相机自然回到身后
     }
-    avatar.position.set(pos.x, 0.06 + (moving ? Math.abs(Math.sin(walkPhase)) * 0.055 : Math.sin(t*1.4)*0.01), pos.z);
+    avatar.position.set(pos.x, 0.06 + (moving ? Math.abs(Math.sin(walkPhase)) * 0.045 : Math.sin(t * 1.4) * 0.008), pos.z);
     avatar.rotation.y = yaw;
-    var sw = moving ? Math.sin(walkPhase) : Math.sin(t * 1.2) * 0.12;
+    var sw = moving ? Math.sin(walkPhase) : Math.sin(t * 1.2) * 0.10;
     var turning = (press.left ? 1 : 0) - (press.right ? 1 : 0);
-    [figFront, figBack].forEach(function (fig) {
-      var j = fig.joints;
-      j.torso.rotation.z = turning * 0.05;
-      j.head.rotation.z = turning * 0.07 + (moving ? Math.sin(walkPhase*2)*0.015 : 0);
-      j.head.rotation.y = turning * 0.14;
-      j.armL.rotation.z = -0.06 + sw * 0.30 + turning * 0.20;
-      j.armR.rotation.z =  0.06 - sw * 0.30 + turning * 0.20;
-      j.armL.rotation.x = moving ? Math.sin(walkPhase) * 0.18 : 0;
-      j.armR.rotation.x = moving ? -Math.sin(walkPhase) * 0.18 : 0;
-      j.lower.rotation.z = sw * 0.045;
-      j.lower.rotation.x = moving ? 0.03 : 0;
-    });
+    torso.rotation.z = turning * 0.04;
+    head.rotation.z = turning * 0.06 + (moving ? Math.sin(walkPhase * 2) * 0.012 : 0);
+    head.rotation.y = turning * 0.22;
+    armL.rotation.z = -0.10 + sw * 0.34 + turning * 0.16;
+    armR.rotation.z =  0.10 - sw * 0.34 + turning * 0.16;
+    armL.rotation.x = moving ?  Math.sin(walkPhase) * 0.26 : 0;
+    armR.rotation.x = moving ? -Math.sin(walkPhase) * 0.26 : 0;
+    legL.rotation.x = moving ? -Math.sin(walkPhase) * 0.34 : 0;
+    legR.rotation.x = moving ?  Math.sin(walkPhase) * 0.34 : 0;
+    skirt.rotation.x = moving ? sw * 0.045 : 0;
     updateCamera();
     renderer.render(scene, camera);
   }
