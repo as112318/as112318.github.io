@@ -87,6 +87,7 @@
 </div>
 
 <script src="three.min.js"></script>
+<script src="GLTFLoader.js"></script>
 <script>
 (function () {
   "use strict";
@@ -475,19 +476,55 @@
   var bodyLift = new THREE.Group();
   bodyLift.position.y = 0.06 + (0.98 - 0.5) * AV_H;   // 靴底落在步道平面
   var body = new THREE.Group(); bodyLift.add(body);
+  var fallback = new THREE.Group(); body.add(fallback);
   var figFront = curvedFace(true, 'hanli-front.png');
   var figBack  = curvedFace(false, 'hanli-back.png');
-  body.add(figFront); body.add(figBack);
-  // 左右两侧衣料连接片，封闭正背两弧之间的厚度
+  fallback.add(figFront); fallback.add(figBack);
+  // 左右两侧衣料连接片，封闭正背两弧之间的厚度（GLB 加载成功后隐藏）
   var sideMat = new THREE.MeshLambertMaterial({ color: 0x234d82, side: THREE.DoubleSide });
   [-1, 1].forEach(function (s) {
     var side = new THREE.Mesh(new THREE.PlaneGeometry(0.36, AV_H * 0.86), sideMat);
     side.position.set(s * AV_W * 0.34, -AV_H * 0.02, 0);
-    side.rotation.y = Math.PI / 2; body.add(side);
+    side.rotation.y = Math.PI / 2; fallback.add(side);
   });
   avatar.add(bodyLift);
   avatar.position.set(0, 0, HALF_L - 4.0);
   scene.add(avatar);
+
+  // ---------- 真 3D GLB 模型：基于韩立 1:1 原图生成，PBR 材质 ----------
+  var useModel = false;
+  (function () {
+    if (!THREE.GLTFLoader) return;
+    var gl = new THREE.GLTFLoader();
+    var primary = 'models/hanli.glb';
+    var online = 'https://as112318.github.io/gallery/3d/models/hanli.glb';
+    function onModel(g) {
+      var model = g.scene;
+      model.traverse(function (o) {
+        if (o.isMesh) {
+          o.material.side = THREE.DoubleSide;
+          o.frustumCulled = false;
+        }
+      });
+      var wrap = new THREE.Group();
+      wrap.add(model);
+      // 归一到 2.35m 身高，底部落在步道平面，水平居中
+      var box = new THREE.Box3().setFromObject(model);
+      var size = new THREE.Vector3(), ctr = new THREE.Vector3();
+      box.getSize(size); box.getCenter(ctr);
+      var s = AV_H / (size.y || 1);
+      wrap.scale.setScalar(s);
+      wrap.position.set(-ctr.x * s, -box.min.y * s, -ctr.z * s);
+      wrap.rotation.y = Math.PI;   // 使正面朝向人物前进方向 -Z
+      body.add(wrap);
+      fallback.visible = false;
+      useModel = true;
+      updateCamera();
+    }
+    gl.load(primary, onModel, undefined, function () {
+      gl.load(online, onModel, undefined, function () { /* 保留弧面回退 */ });
+    });
+  })();
 
   // ---------- 相机与输入 ----------
   var yaw = 0, orbit = 0;           // yaw=人物朝向，orbit=相机绕人物的角度（0 背后 / π 正面）
@@ -507,10 +544,12 @@
       camera.position.set(pos.x, EYE + 0.05, pos.z);
       camera.rotation.order = 'YXZ'; camera.rotation.y = yaw + orbit; camera.rotation.x = pitch * 0.6;
     }
-    // 按相机相对朝向切换弧面正/背面，侧片始终封闭厚度
-    var facing = Math.cos(orbit);
-    figBack.visible = thirdPerson && facing >= 0;
-    figFront.visible = !thirdPerson || facing < 0;
+    // GLB 真 3D 模型可任意角度环绕；仅在弧面回退形态下切换正/背面
+    if (!useModel) {
+      var facing = Math.cos(orbit);
+      figBack.visible = thirdPerson && facing >= 0;
+      figFront.visible = !thirdPerson || facing < 0;
+    }
   }
   updateCamera();
 
