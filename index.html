@@ -211,10 +211,15 @@
     <h2>① 选择图片</h2>
     <div id="dropzone">
       <div class="icon">🖼️</div>
-      <div class="t1">点击选择图片，或把图片拖到这里</div>
-      <div class="t2">支持 JPG / PNG / WebP / BMP，可批量选择多张</div>
+      <div class="t1">点击选择图片，或把图片/文件夹拖到这里</div>
+      <div class="t2">支持 JPG / PNG / WebP / BMP，可批量选择多张或整个文件夹（含子文件夹）</div>
+      <div style="margin-top:14px">
+        <button class="btn btn-ghost" id="pickFilesBtn" type="button">选择图片</button>
+        <button class="btn btn-ghost" id="pickDirBtn" type="button">📁 选择整个文件夹</button>
+      </div>
     </div>
     <input type="file" id="fileInput" accept="image/*" multiple hidden>
+    <input type="file" id="dirInput" webkitdirectory hidden>
   </div>
 
   <!-- 第二步：目标大小 -->
@@ -252,6 +257,7 @@
     <div class="summary" id="summary"></div>
     <div style="margin-top:14px">
       <button class="btn btn-primary" id="downloadAllBtn" style="display:none">全部下载</button>
+      <button class="btn btn-primary" id="zipBtn" style="display:none">📦 打包下载 ZIP</button>
     </div>
   </div>
 
@@ -279,7 +285,7 @@
     </details>
     <details>
       <summary>支持哪些格式？</summary>
-      <p>输入支持 JPG、PNG、WebP、BMP 等常见格式。输出可选 JPG、WebP 或 PNG。选 PNG 会保留透明背景，但因 PNG 不支持画质参数，主要通过缩小尺寸来达标。</p>
+      <p>输入支持 JPG、PNG、WebP、BMP 等常见格式。输出可选 JPG、WebP 或 PNG。选 PNG 会保留透明背景，但因 PNG 不支持画质参数，主要通过缩小尺寸来达标。支持直接选择整个文件夹（含子文件夹），压缩完成后可一键打包为 ZIP 下载，自动保留原有目录结构。</p>
     </details>
   </div>
 
@@ -327,6 +333,7 @@
   var resultList = document.getElementById('resultList');
   var summary = document.getElementById('summary');
   var downloadAllBtn = document.getElementById('downloadAllBtn');
+  var zipBtn = document.getElementById('zipBtn');
 
   var files = [];
   var targetKB = 100;
@@ -339,25 +346,71 @@
   }
 
   // ---------- 选择文件 ----------
+  var dirInput = document.getElementById('dirInput');
+  var pickFilesBtn = document.getElementById('pickFilesBtn');
+  var pickDirBtn = document.getElementById('pickDirBtn');
+
   dropzone.addEventListener('click', function () { fileInput.click(); });
+  pickFilesBtn.addEventListener('click', function (e) { e.stopPropagation(); fileInput.click(); });
+  pickDirBtn.addEventListener('click', function (e) { e.stopPropagation(); dirInput.click(); });
   fileInput.addEventListener('change', function () { addFiles(fileInput.files); fileInput.value = ''; });
+  dirInput.addEventListener('change', function () { addFiles(dirInput.files); dirInput.value = ''; });
   ['dragover', 'dragenter'].forEach(function (ev) {
     dropzone.addEventListener(ev, function (e) { e.preventDefault(); dropzone.classList.add('drag'); });
   });
   ['dragleave', 'drop'].forEach(function (ev) {
     dropzone.addEventListener(ev, function (e) { e.preventDefault(); dropzone.classList.remove('drag'); });
   });
+
+  // 递归读取拖入的文件夹
+  function traverseEntry(entry, out) {
+    return new Promise(function (resolve) {
+      if (!entry) { resolve(); return; }
+      if (entry.isFile) {
+        entry.file(function (f) { out.push(f); resolve(); }, function () { resolve(); });
+      } else if (entry.isDirectory) {
+        var reader = entry.createReader();
+        var all = [];
+        function readBatch() {
+          reader.readEntries(function (entries) {
+            if (!entries.length) {
+              Promise.all(all.map(function (en) { return traverseEntry(en, out); })).then(resolve);
+              return;
+            }
+            all = all.concat(Array.prototype.slice.call(entries));
+            readBatch();
+          }, function () { resolve(); });
+        }
+        readBatch();
+      } else { resolve(); }
+    });
+  }
+
   dropzone.addEventListener('drop', function (e) {
-    if (e.dataTransfer && e.dataTransfer.files) addFiles(e.dataTransfer.files);
+    var items = e.dataTransfer && e.dataTransfer.items;
+    if (items && items.length && items[0].webkitGetAsEntry) {
+      // 文件夹拖拽：必须在事件回调内同步取 entry
+      var entries = [];
+      for (var i = 0; i < items.length; i++) {
+        try { entries.push(items[i].webkitGetAsEntry()); } catch (err) { entries.push(null); }
+      }
+      var out = [];
+      Promise.all(entries.map(function (en) { return traverseEntry(en, out); })).then(function () {
+        addFiles(out);
+      });
+    } else if (e.dataTransfer && e.dataTransfer.files) {
+      addFiles(e.dataTransfer.files);
+    }
   });
 
   function addFiles(list) {
+    var added = 0;
     for (var i = 0; i < list.length; i++) {
       var f = list[i];
-      if (f.type && f.type.indexOf('image/') === 0) files.push(f);
+      if (f.type && f.type.indexOf('image/') === 0) { files.push(f); added++; }
     }
-    startBtn.disabled = files.length === 0;
-    if (files.length) {
+    if (added) {
+      startBtn.disabled = files.length === 0;
       dropzone.querySelector('.t1').textContent = '已选择 ' + files.length + ' 张图片，可继续添加';
     }
   }
@@ -387,6 +440,7 @@
     resultCard.style.display = 'none';
     summary.style.display = 'none';
     downloadAllBtn.style.display = 'none';
+    zipBtn.style.display = 'none';
     startBtn.disabled = true;
     dropzone.querySelector('.t1').textContent = '点击选择图片，或把图片拖到这里';
   });
@@ -514,9 +568,11 @@
             okCount + ' 张精确达标。原始 ' + fmtSize(totalOrig) + ' → 压缩后 ' +
             fmtSize(totalOrig - totalSaved) + '，共节省 ' + fmtSize(totalSaved) + '。';
           downloadAllBtn.style.display = 'inline-block';
+          zipBtn.style.display = 'inline-block';
         }
         return;
       }
+      startBtn.textContent = '压缩中 ' + (idx + 1) + '/' + files.length + '…';
       var file = files[idx];
       var row = document.createElement('div');
       row.className = 'result-item';
@@ -545,7 +601,7 @@
         totalOrig += file.size;
         totalSaved += Math.max(0, file.size - blob.size);
         var outName = baseName(file.name) + '_compressed.' + extOf(mime);
-        results.push({ url: url, name: outName });
+        results.push({ url: url, name: outName, blob: blob, relPath: file.webkitRelativePath || '' });
         var ratio = file.size ? Math.round((1 - blob.size / file.size) * 100) : 0;
         meta.innerHTML =
           '<span>' + fmtSize(file.size) + ' → <b style="color:var(--text)">' + fmtSize(blob.size) + '</b>（省 ' + Math.max(0, ratio) + '%）</span>' +
@@ -585,6 +641,90 @@
   downloadAllBtn.addEventListener('click', function () {
     results.forEach(function (r, i) {
       setTimeout(function () { triggerDownload(r.url, r.name); }, i * 350);
+    });
+  });
+
+  // ---------- ZIP 打包（存储模式，纯前端实现） ----------
+  var crcTable = (function () {
+    var t = [], c, k;
+    for (var n = 0; n < 256; n++) {
+      c = n;
+      for (k = 0; k < 8; k++) { c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); }
+      t[n] = c >>> 0;
+    }
+    return t;
+  })();
+
+  function crc32(u8) {
+    var c = 0xFFFFFFFF;
+    for (var i = 0; i < u8.length; i++) { c = crcTable[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); }
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  function buildZip(entries) {
+    // entries: {name, u8}
+    var parts = [], centrals = [], offset = 0;
+    var enc = new TextEncoder();
+    entries.forEach(function (e) {
+      var nameBytes = enc.encode(e.name);
+      var data = e.u8;
+      var crc = crc32(data);
+      var lh = new DataView(new ArrayBuffer(30));
+      lh.setUint32(0, 0x04034b50, true);
+      lh.setUint16(4, 20, true);
+      lh.setUint16(6, 0x0800, true);   // UTF-8 文件名
+      lh.setUint16(8, 0, true);        // store 模式
+      lh.setUint32(14, crc, true);
+      lh.setUint32(18, data.length, true);
+      lh.setUint32(22, data.length, true);
+      lh.setUint16(26, nameBytes.length, true);
+      parts.push(new Uint8Array(lh.buffer), nameBytes, data);
+      var ch = new DataView(new ArrayBuffer(46));
+      ch.setUint32(0, 0x02014b50, true);
+      ch.setUint16(4, 20, true);
+      ch.setUint16(6, 20, true);
+      ch.setUint16(8, 0x0800, true);
+      ch.setUint32(16, crc, true);
+      ch.setUint32(20, data.length, true);
+      ch.setUint32(24, data.length, true);
+      ch.setUint16(28, nameBytes.length, true);
+      ch.setUint32(42, offset, true);
+      centrals.push(new Uint8Array(ch.buffer), nameBytes);
+      offset += 30 + nameBytes.length + data.length;
+    });
+    var cdSize = 0;
+    centrals.forEach(function (p) { cdSize += p.length; });
+    var eocd = new DataView(new ArrayBuffer(22));
+    eocd.setUint32(0, 0x06054b50, true);
+    eocd.setUint16(8, entries.length, true);
+    eocd.setUint16(10, entries.length, true);
+    eocd.setUint32(12, cdSize, true);
+    eocd.setUint32(16, offset, true);
+    return new Blob(parts.concat(centrals, [new Uint8Array(eocd.buffer)]), { type: 'application/zip' });
+  }
+
+  zipBtn.addEventListener('click', function () {
+    if (!results.length) return;
+    zipBtn.disabled = true;
+    zipBtn.textContent = '打包中…';
+    var jobs = results.map(function (r) {
+      return r.blob.arrayBuffer().then(function (buf) {
+        // 保留文件夹结构：相册/子目录路径写入 zip 内部路径
+        var rel = r.relPath || '';
+        var dir = rel ? rel.slice(0, rel.lastIndexOf('/') + 1) : '';
+        return { name: dir + r.name, u8: new Uint8Array(buf) };
+      });
+    });
+    Promise.all(jobs).then(function (entries) {
+      var zipBlob = buildZip(entries);
+      var url = URL.createObjectURL(zipBlob);
+      triggerDownload(url, 'compressed_images.zip');
+      setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
+    }).catch(function () {
+      alert('打包失败，请改用「全部下载」逐张保存。');
+    }).finally(function () {
+      zipBtn.disabled = false;
+      zipBtn.textContent = '📦 打包下载 ZIP';
     });
   });
 })();
