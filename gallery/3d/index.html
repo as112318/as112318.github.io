@@ -488,6 +488,7 @@
 
   // ---------- 韩立：1:1 蓝衣古装原图 + 立体弧面人形（整体动画，无分肢断裂） ----------
   var AV_H = 2.35, AV_W = AV_H * (512 / 896);
+  var modelMorphs = [];          // 步态形变目标（真 3D 网格与弧面人形共用一个步态驱动）
   var texLoader = new THREE.TextureLoader();
   function loadFigTex(name, onLoaded) {
     texLoader.load('../assets/' + name, onLoaded, undefined, function () {
@@ -514,6 +515,28 @@
     if (front) mesh.rotation.y = Math.PI;   // 正面朝 -Z（人物前进方向）
     return mesh;
   }
+  // 弧面人形同样具备双腿交替迈步：膝下按左右腿中线平滑形变，与真 3D 模型共用步态驱动
+  function addFlatWalkMorph(mesh, front) {
+    var geo = mesh.geometry, p = geo.attributes.position, n = p.count;
+    var a = new Float32Array(n * 3), b = new Float32Array(n * 3);
+    var legTop = AV_H * 0.30, dir = front ? 1 : -1;
+    for (var i = 0; i < n; i++) {
+      var x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      var h = y + AV_H / 2;                 // 0=靴底，AV_H=头顶
+      var w = h < legTop ? Math.pow(1 - h / legTop, 2) : 0;
+      var side = Math.max(-1, Math.min(1, x / 0.06));   // 中线平滑，避免左右硬切撕裂
+      var dz = side * 0.085 * w * dir;
+      a[i*3]=x; a[i*3+1]=y; a[i*3+2]=z + dz;
+      b[i*3]=x; b[i*3+1]=y; b[i*3+2]=z - dz;
+    }
+    geo.morphAttributes.position = [
+      new THREE.Float32BufferAttribute(a, 3),
+      new THREE.Float32BufferAttribute(b, 3)
+    ];
+    mesh.updateMorphTargets();
+    if (mesh.material) mesh.material.needsUpdate = true;
+    modelMorphs.push(mesh);
+  }
   var avatar = new THREE.Group();
   var bodyLift = new THREE.Group();   // 真 3D 模型以靴底为 y=0 基准，容器不再整体抬升
   bodyLift.position.y = 0;
@@ -524,6 +547,7 @@
   figureGroup.add(fallback);
   var figFront = curvedFace(true, 'hanli-front.png');
   var figBack  = curvedFace(false, 'hanli-back.png');
+  addFlatWalkMorph(figFront, true); addFlatWalkMorph(figBack, false);
   fallback.add(figFront); fallback.add(figBack);
   // 左右两侧衣料连接片，封闭正背两弧之间的厚度（GLB 加载成功后隐藏）
   var sideMat = new THREE.MeshLambertMaterial({ color: 0x234d82, side: THREE.DoubleSide });
@@ -539,7 +563,6 @@
   // ---------- 真 3D GLB 模型：基于韩立 1:1 原图生成，PBR 材质 ----------
   var useModel = false;
   var USE_GLB = false;              // 新样式真 3D 模型生成中，暂用 1:1 原图立体人形；模型到位后置 true
-  var modelMorphs = [];
   // ---------- 手中长剑：中式修士剑（剑格、缠绳柄、四棱剑尖） ----------
   function buildSword() {
     var g = new THREE.Group();
@@ -812,15 +835,13 @@
     body.rotation.z = turning * 0.05 + sw * 0.028;
     body.rotation.x = moving ? 0.035 + Math.sin(walkPhase * 2) * 0.012 : Math.sin(t * 1.4) * 0.006;
     body.rotation.y = turning * 0.10;
-    // 双腿交替迈步：两个形变目标分别对应左腿在前 / 右腿在前
-    if (useModel) {
-      var step = moving ? Math.sin(walkPhase) : 0;
-      for (var mi = 0; mi < modelMorphs.length; mi++) {
-        var inf = modelMorphs[mi].morphTargetInfluences;
-        if (inf && inf.length >= 2) {
-          inf[0] = Math.max(0, step) * 0.95;
-          inf[1] = Math.max(0, -step) * 0.95;
-        }
+    // 双腿交替迈步：两个形变目标分别对应左腿在前 / 右腿在前（真 3D 与弧面人形通用）
+    var step = moving ? Math.sin(walkPhase) : 0;
+    for (var mi = 0; mi < modelMorphs.length; mi++) {
+      var inf = modelMorphs[mi].morphTargetInfluences;
+      if (inf && inf.length >= 2) {
+        inf[0] = Math.max(0, step) * 0.95;
+        inf[1] = Math.max(0, -step) * 0.95;
       }
     }
     updateCamera();
