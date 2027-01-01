@@ -133,9 +133,9 @@
   scene.fog = new THREE.Fog(0xb9dbf2, 55, 190);
 
   var camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 1.0, 6000);
-  var renderer = new THREE.WebGLRenderer({ antialias: true });
+  var renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(1);
   renderer.outputEncoding = THREE.sRGBEncoding;
   document.getElementById('canvasWrap').appendChild(renderer.domElement);
 
@@ -170,7 +170,7 @@
       '}'
     ].join('\n')
   });
-  scene.add(new THREE.Mesh(new THREE.SphereGeometry(900, 48, 32), skyMat));
+  scene.add(new THREE.Mesh(new THREE.SphereGeometry(900, 32, 20), skyMat));
 
   scene.add(new THREE.HemisphereLight(0xffffff, 0xa9c7e2, 0.95));
   var sunLight = new THREE.DirectionalLight(0xfff4dd, 0.75);
@@ -283,7 +283,7 @@
       '  float w = sin(wp.x*0.58+uTime*0.9)*0.028 + cos(wp.z*0.38-uTime*0.7)*0.025;',
       '  float e = length(vec2(wp.x*0.16, wp.z*0.05));',
       '  w += sin(e*3.6 - uTime*1.1)*0.030*exp(-e*0.28);',
-      '  for(int i=0;i<8;i++){',
+      '  for(int i=0;i<4;i++){',
       '    vec4 r = uRipples[i]; float age=uTime-r.z;',
       '    if(age>0.0 && age<11.0){ float d=length(wp.xz-r.xy);',
       '      w += sin(d*3.2-age*4.6)*0.05*exp(-age*0.28)*exp(-d*0.13)*r.w; }',
@@ -313,7 +313,7 @@
       '  float c1=sin(vW.x*1.25+uTime*1.4)*sin(vW.z*0.95-uTime*1.0);',
       '  col += vec3(0.20,0.36,0.40)*pow(max(0.0,c1),3.0)*0.35;',
       '  float rings=0.0;',
-      '  for(int i=0;i<8;i++){ vec4 r=uRipples[i]; float age=uTime-r.z;',
+      '  for(int i=0;i<4;i++){ vec4 r=uRipples[i]; float age=uTime-r.z;',
       '    if(age>0.0&&age<11.0){ float d=length(vW.xz-r.xy);',
       '      rings += pow(max(0.0,sin(d*3.2-age*4.6)),10.0)*exp(-age*0.26)*exp(-d*0.12)*r.w; } }',
       '  col += vec3(0.80,0.95,1.0)*min(rings,1.3)*0.55;',
@@ -327,7 +327,7 @@
       '}'
     ].join('\n')
   });
-  var water = new THREE.Mesh(new THREE.PlaneGeometry(130, 190, 90, 140), waterMat);
+  var water = new THREE.Mesh(new THREE.PlaneGeometry(130, 190, 48, 72), waterMat);
   water.rotation.x = -Math.PI / 2;
   water.renderOrder = 3;
   scene.add(water);
@@ -459,7 +459,7 @@
   // 从 200 倍回调至 100 倍（线性尺寸）、保持推远 10 倍：仙境铺满视野且可看清全貌
   var XJ_SCALE = 100, XJ_FAR = 10;
   var xjW = (2 * HALF_W + 8) * XJ_SCALE, xjH = xjW * 1170 / 2048;
-  var xjMat = new THREE.MeshBasicMaterial({ color: 0xdfeaea, side: THREE.DoubleSide, fog: false });
+  var xjMat = new THREE.MeshBasicMaterial({ color: 0x9fc9d8, side: THREE.DoubleSide, fog: false });
   var xjWall = new THREE.Mesh(new THREE.PlaneGeometry(xjW, xjH), xjMat);
   // 巨幕垂直中心对齐视线（2.3m），确保视野落在仙境主体（亭台/拱桥/碧水）而非贴图底部一条
   xjWall.position.set(0, 2.3, (-HALF_L - 3) * XJ_FAR);
@@ -480,7 +480,7 @@
   var petalMat = new THREE.MeshBasicMaterial({ color: 0xf2a6b8, side: THREE.DoubleSide,
     transparent: true, opacity: 0.88, depthWrite: false, fog: false });
   var petals = [];
-  for (var pi = 0; pi < 46; pi++) {
+  for (var pi = 0; pi < 30; pi++) {
     var pm = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.17), petalMat);
     pm.position.set((Math.random() * 2 - 1) * HALF_W * 0.95, 1 + Math.random() * 9,
       -HALF_L + Math.random() * GALLERY_L);
@@ -565,6 +565,7 @@
 
   // ---------- 真 3D GLB 模型：基于韩立 1:1 原图生成，PBR 材质 ----------
   var useModel = false;
+  var modelWrap = null, slowFrames = 0;   // 自适应降级：渲染过慢时隐藏重型真 3D 网格
   // ---------- 手中长剑：中式修士剑（剑格、缠绳柄、四棱剑尖） ----------
   function buildSword() {
     var g = new THREE.Group();
@@ -647,6 +648,7 @@
       wrap.position.set(-ctr.x * s, -box.min.y * s, -ctr.z * s);
       wrap.rotation.y = Math.PI;   // 使正面朝向人物前进方向 -Z
       figureGroup.add(wrap);
+      modelWrap = wrap;
       // 按用户要求不持剑：不叠加程序化长剑，人物本体即旧版真 3D 韩立模型
       fallback.visible = false;
       useModel = true;
@@ -757,7 +759,8 @@
   var SPEED = 4.2, TURN = 1.6;
   function tick() {
     requestAnimationFrame(tick);
-    var dt = Math.min(clock.getDelta(), 0.05);
+    var rawDt = clock.getDelta();
+    var dt = Math.min(rawDt, 0.05);
     var t = clock.elapsedTime;
     uTime.value = t;
     skyU.value = (skyU.value + dt * 0.0014) % 1;
@@ -799,8 +802,8 @@
         else if (active === 2) { secondX = fA.x; secondZ = fA.z; }
       }
     }
-    ripples[6].set(firstX, firstZ, Math.floor(t/2.6)*2.6 - 0.15, active ? 0.65 : 0);
-    ripples[7].set(secondX, secondZ, Math.floor(t/3.3)*3.3 - 0.15, active > 1 ? 0.50 : 0);
+    ripples[3].set(firstX, firstZ, Math.floor(t/2.6)*2.6 - 0.15, active ? 0.65 : 0);
+    ripples[2].set(secondX, secondZ, Math.floor(t/3.3)*3.3 - 0.15, active > 1 ? 0.50 : 0);
 
     // 韩立行走与转向动画
     if (press.left) yaw += TURN * dt;
@@ -829,6 +832,15 @@
       if (inf && inf.length >= 2) {
         inf[0] = Math.max(0, step) * 0.95;
         inf[1] = Math.max(0, -step) * 0.95;
+      }
+    }
+    // 自适应降级：连续慢帧说明设备难以承受真 3D 网格，切回轻量弧面人形避免画面卡死
+    if (useModel && modelWrap) {
+      if (rawDt > 0.11) slowFrames++; else slowFrames = Math.max(0, slowFrames - 2);
+      if (slowFrames > 10) {
+        modelWrap.visible = false;
+        fallback.visible = true;
+        useModel = false;
       }
     }
     updateCamera();
