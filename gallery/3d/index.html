@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>天空之眼 · 3D 沉浸展厅</title>
-<meta name="description" content="蓝天白云、圆月与彩虹环绕的 3D 沉浸展厅，黑色展墙、地球之眼湖面与水下写实锦鲤，现代人物随操作行走。">
+<title>云湖画卷 · 3D 沉浸展厅</title>
+<meta name="description" content="开放式巨型云白展廊，20 张原创节日风景巨幅呈现，真实天空云彩与自然彩虹、地球之眼湖面与水下锦鲤，韩立蓝衣古装形象随操作行走。">
 <style>
-  html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#3c9be0;
+  html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#4d9ed8;
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; }
   #canvasWrap { position:fixed; inset:0; }
   canvas { display:block; touch-action:none; }
@@ -14,27 +14,25 @@
   .topbar { position:absolute; top:0; left:0; right:0; display:flex; justify-content:space-between;
     align-items:center; gap:10px; padding:14px 18px; color:#fff; pointer-events:none; }
   .topbar .title { font-size:15px; font-weight:700; letter-spacing:1px; text-shadow:0 1px 8px rgba(0,0,0,.55); }
-  .topbar .links { display:flex; gap:8px; }
+  .topbar .links { display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
   .topbar a, .topbar button { pointer-events:auto; color:#fff; text-decoration:none; font-size:12.5px;
-    border:1px solid rgba(255,255,255,.4); padding:5px 12px; border-radius:999px;
-    background:rgba(10,26,44,.4); backdrop-filter:blur(6px); cursor:pointer; }
-  .topbar a:hover, .topbar button:hover { background:rgba(255,255,255,.22); }
+    border:1px solid rgba(255,255,255,.42); padding:5px 12px; border-radius:999px;
+    background:rgba(10,26,44,.42); backdrop-filter:blur(6px); cursor:pointer; }
+  .topbar a:hover, .topbar button:hover { background:rgba(255,255,255,.24); }
   .hint { position:absolute; left:50%; bottom:118px; transform:translateX(-50%); color:#eaf6ff;
-    font-size:12px; background:rgba(8,24,40,.55); padding:5px 14px; border-radius:999px;
+    font-size:12px; background:rgba(8,24,40,.56); padding:5px 14px; border-radius:999px;
     backdrop-filter:blur(4px); white-space:nowrap; }
-  .controls { position:absolute; left:0; right:0; bottom:18px; display:flex; justify-content:center;
-    gap:10px; pointer-events:none; }
+  .controls { position:absolute; left:0; right:0; bottom:18px; display:flex; justify-content:center; gap:10px; pointer-events:none; }
   .ctrl-group { display:flex; gap:8px; pointer-events:auto; }
-  .ctrl-btn { width:58px; height:58px; border-radius:16px; border:1px solid rgba(255,255,255,.3);
-    background:rgba(12,28,46,.68); color:#fff; font-size:21px; cursor:pointer;
+  .ctrl-btn { width:58px; height:58px; border-radius:16px; border:1px solid rgba(255,255,255,.32);
+    background:rgba(12,28,46,.70); color:#fff; font-size:21px; cursor:pointer;
     display:flex; align-items:center; justify-content:center; user-select:none; -webkit-user-select:none;
     backdrop-filter:blur(6px); transition:background .12s, transform .12s; touch-action:none; }
-  .ctrl-btn:active, .ctrl-btn.pressed { background:rgba(224,140,42,.92); transform:scale(.94); }
-  .ctrl-btn small { font-size:10px; display:block; margin-top:-2px; opacity:.8; }
+  .ctrl-btn:active, .ctrl-btn.pressed { background:rgba(196,150,74,.92); transform:scale(.94); }
   #detailModal { position:fixed; inset:0; background:rgba(6,10,16,.84); display:none; align-items:center;
     justify-content:center; z-index:60; padding:18px; }
-  .dm { background:#fff; border-radius:16px; max-width:640px; width:100%; overflow:hidden; position:relative; }
-  .dm img { width:100%; display:block; max-height:56vh; object-fit:contain; background:#111; }
+  .dm { background:#fff; border-radius:16px; max-width:760px; width:100%; overflow:hidden; position:relative; }
+  .dm img { width:100%; display:block; max-height:58vh; object-fit:contain; background:#111; }
   .dm-body { padding:14px 18px 18px; }
   .dm-body h3 { font-size:17px; color:#2b2118; margin:0 0 4px; }
   .dm-body .sub { font-size:12.5px; color:#8a7a6a; }
@@ -47,24 +45,25 @@
   .dm .x { position:absolute; top:10px; right:14px; z-index:2; width:30px; height:30px; border-radius:50%;
     background:rgba(0,0,0,.5); color:#fff; border:none; font-size:17px; cursor:pointer; }
   #loading { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; color:#fff;
-    background:linear-gradient(180deg,#166fc0,#8ad3f6); z-index:90; font-size:14px; letter-spacing:1px; }
+    background:linear-gradient(180deg,#1d6fb8,#8fd0f2); z-index:90; font-size:14px; letter-spacing:1px; }
   @media (max-width:680px){ .topbar .title{font-size:13px;} .topbar a,.topbar button{font-size:11px;padding:4px 9px;} }
 </style>
 </head>
 <body>
 <div id="canvasWrap"></div>
-<div id="loading">正在搭建天空之眼展厅…</div>
+<div id="loading">正在搭建云湖画卷展厅…</div>
 
 <div id="hud">
   <div class="topbar">
-    <div class="title">🌈 天空之眼 · 3D 沉浸展厅</div>
+    <div class="title">☁️ 云湖画卷 · 3D 沉浸展厅</div>
     <div class="links">
       <button id="viewBtn">👤 第三人称</button>
+      <button id="turnBtn">🔄 转身看正面</button>
       <a href="../">← 沉浸画廊</a>
       <a href="../download/" target="_blank" rel="noopener">⬇ 下载专区</a>
     </div>
   </div>
-  <div class="hint" id="hint">按钮 / WASD 行走与转向 · 拖动画面环顾 · 点击画作查看详情</div>
+  <div class="hint" id="hint">按钮 / WASD 行走与转向 · 拖动画面环顾或绕行 · 点击巨幅画作查看详情</div>
   <div class="controls">
     <div class="ctrl-group">
       <button class="ctrl-btn" id="btnLeft" title="左转">⟲</button>
@@ -87,7 +86,7 @@
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="three.min.js"></script>
 <script>
 (function () {
   "use strict";
@@ -120,15 +119,19 @@
     return;
   }
 
-  var ROOM_W = 14, ROOM_L = 40, WALL_H = 7.0;
-  var HALF_W = ROOM_W / 2, HALF_L = ROOM_L / 2, ARCH_R = HALF_W;
+  // 开放式巨型展廊：无隧道、无顶、无黑色墙
+  var GALLERY_L = 146, HALF_L = GALLERY_L / 2;
+  var HALF_W = 7.2;                 // 展壁内表面距中轴 7.2m
+  var PW = 11.0, PH = 6.4;          // 单幅画 11.0×6.4m ≈ 旧版 19 倍面积
+  var PANEL_Y = 4.05;               // 画心高度（底 0.85m，顶 7.25m）
+  var PITCH = 13.4;                 // 同侧相邻展壁中心距
   var EYE = 1.62;
 
   var scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x4aa4e6);
-  scene.fog = new THREE.Fog(0xa8d9f7, 34, 130);
+  scene.background = new THREE.Color(0x5aa9e0);
+  scene.fog = new THREE.Fog(0xb9dbf2, 55, 190);
 
-  var camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 400);
+  var camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.1, 500);
   var renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -138,162 +141,155 @@
   var uTime = { value: 0 };
   function mat(color) { return new THREE.MeshBasicMaterial({ color: color }); }
 
-  // ---------- 蓝色天空穹顶 ----------
+  // ---------- 真实风景蓝天云层全景（缓慢漂移） ----------
+  var skyTex = new THREE.TextureLoader().load('assets/sky.jpg');
+  skyTex.encoding = THREE.sRGBEncoding;
+  skyTex.wrapS = THREE.RepeatWrapping;
+  skyTex.wrapT = THREE.ClampToEdgeWrapping;
+  var skyU = { value: 0 };
   var skyMat = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { uTime: uTime },
-    vertexShader: 'varying vec3 vPos; void main(){ vPos=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+    uniforms: { uSky: { value: skyTex }, uShift: skyU },
+    vertexShader: 'varying vec3 vDir; void main(){ vDir=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
     fragmentShader: [
-      'varying vec3 vPos;',
+      'uniform sampler2D uSky; uniform float uShift; varying vec3 vDir;',
       'void main(){',
-      '  vec3 n = normalize(vPos);',
-      '  float h = clamp(n.y*0.5+0.5,0.0,1.0);',
-      '  vec3 col = mix(vec3(0.84,0.94,1.0), vec3(0.22,0.62,0.94), smoothstep(0.46,0.72,h));',
-      '  col = mix(col, vec3(0.04,0.30,0.72), smoothstep(0.70,0.98,h));',
-      '  float sun = pow(max(dot(n,normalize(vec3(0.55,0.65,-0.55))),0.0),64.0);',
-      '  col += vec3(1.0,0.94,0.76)*sun*0.55;',
-      '  gl_FragColor = vec4(col,1.0);',
+      '  vec3 n = normalize(vDir);',
+      '  float ang = atan(n.z, n.x);',
+      '  float u = ang / 6.2831853 + 0.5 + uShift;',
+      '  float v = clamp(0.04 + max(n.y,0.0)*0.90, 0.01, 0.99);',
+      '  vec3 col = texture2D(uSky, vec2(u, v)).rgb;',
+      '  float haze = 1.0 - smoothstep(-0.06, 0.22, n.y);',
+      '  col = mix(col, vec3(0.75,0.87,0.96), haze*0.72);',
+      '  gl_FragColor = vec4(col, 1.0);',
       '}'
     ].join('\n')
   });
-  scene.add(new THREE.Mesh(new THREE.SphereGeometry(220, 32, 24), skyMat));
+  scene.add(new THREE.Mesh(new THREE.SphereGeometry(240, 48, 32), skyMat));
 
-  scene.add(new THREE.AmbientLight(0xdff0ff, 0.85));
-  var sunLight = new THREE.DirectionalLight(0xfff3d6, 0.85);
-  sunLight.position.set(12, 30, -14);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xa9c7e2, 0.95));
+  var sunLight = new THREE.DirectionalLight(0xfff4dd, 0.75);
+  sunLight.position.set(18, 42, -30);
   scene.add(sunLight);
 
-  // ---------- 几片白云 ----------
-  function makeCloudTex() {
-    var c = document.createElement('canvas'); c.width = 256; c.height = 128;
-    var ctx = c.getContext('2d');
-    var blobs = [[62,78,34],[98,60,44],[142,52,48],[186,72,36],[216,84,26],[36,88,24],[126,84,38]];
-    blobs.forEach(function (b) {
-      var g = ctx.createRadialGradient(b[0],b[1],2,b[0],b[1],b[2]);
-      g.addColorStop(0,'rgba(255,255,255,0.96)');
-      g.addColorStop(0.55,'rgba(255,255,255,0.62)');
-      g.addColorStop(1,'rgba(255,255,255,0)');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b[0],b[1],b[2],0,Math.PI*2); ctx.fill();
-    });
-    return new THREE.CanvasTexture(c);
-  }
-  var cloudTex = makeCloudTex();
-  var clouds = [];
-  var cloudPos = [[-48,32,-70,18],[-8,38,-92,24],[42,30,-62,16],[-60,26,-12,14],[54,36,-30,20],
-    [10,44,-130,30],[-34,28,32,15],[46,26,42,15]];
-  cloudPos.forEach(function (p, i) {
-    var m = new THREE.Sprite(new THREE.SpriteMaterial({ map:cloudTex, transparent:true,
-      opacity:0.88, depthWrite:false, fog:false }));
-    m.position.set(p[0], p[1], p[2]);
-    m.scale.set(p[3], p[3]*0.48, 1);
-    m.userData.speed = 0.28 + (i % 4) * 0.12;
-    scene.add(m); clouds.push(m);
-  });
-
-  // ---------- 圆形月亮 ----------
+  // ---------- 写实圆月（柔和月晕，无彩色光环） ----------
   function makeMoonTex() {
     var c = document.createElement('canvas'); c.width = 256; c.height = 256;
     var ctx = c.getContext('2d');
-    var g = ctx.createRadialGradient(128,128,20,128,128,126);
-    g.addColorStop(0,'rgba(255,255,240,1)');
-    g.addColorStop(0.34,'rgba(255,252,225,1)');
-    g.addColorStop(0.40,'rgba(255,248,205,0.45)');
-    g.addColorStop(1,'rgba(255,248,205,0)');
-    ctx.fillStyle = g; ctx.fillRect(0,0,256,256);
-    ctx.fillStyle = 'rgba(255,253,235,0.92)';
-    ctx.beginPath(); ctx.arc(128,128,58,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle = 'rgba(228,222,196,0.22)';
-    [[110,112,9],[146,136,12],[122,150,6],[142,104,5]].forEach(function (b) {
-      ctx.beginPath(); ctx.arc(b[0],b[1],b[2],0,Math.PI*2); ctx.fill();
+    var halo = ctx.createRadialGradient(128,128,36,128,128,126);
+    halo.addColorStop(0,'rgba(255,252,235,0.42)');
+    halo.addColorStop(0.45,'rgba(255,250,225,0.12)');
+    halo.addColorStop(1,'rgba(255,250,225,0)');
+    ctx.fillStyle = halo; ctx.fillRect(0,0,256,256);
+    ctx.save();
+    ctx.beginPath(); ctx.arc(128,128,50,0,Math.PI*2); ctx.clip();
+    ctx.fillStyle = '#f7f3e6'; ctx.fillRect(78,78,100,100);
+    var maria = [[112,108,11],[146,136,14],[120,150,7],[140,102,6],[104,132,5],[155,118,5]];
+    maria.forEach(function (b) {
+      var g = ctx.createRadialGradient(b[0],b[1],1,b[0],b[1],b[2]);
+      g.addColorStop(0,'rgba(186,182,166,0.32)'); g.addColorStop(1,'rgba(186,182,166,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b[0],b[1],b[2],0,Math.PI*2); ctx.fill();
     });
+    ctx.restore();
     return new THREE.CanvasTexture(c);
   }
   var moon = new THREE.Sprite(new THREE.SpriteMaterial({ map:makeMoonTex(), transparent:true,
-    depthWrite:false, fog:false, blending:THREE.AdditiveBlending }));
-  moon.position.set(-28, 40, -96);
-  moon.scale.set(22, 22, 1);
+    depthWrite:false, fog:false, opacity:0.94 }));
+  moon.position.set(-62, 58, -150);
+  moon.scale.set(18, 18, 1);
   scene.add(moon);
 
-  // ---------- 彩虹环环绕 ----------
-  function rainbowMat(alpha) {
-    return new THREE.ShaderMaterial({
-      transparent:true, depthWrite:false, side:THREE.DoubleSide, fog:false,
-      blending:THREE.AdditiveBlending,
+  // ---------- 自然光谱彩虹弧（低饱和、边缘渐隐、非霓虹） ----------
+  function naturalRainbow(radius, width, alpha, zPos, yBase) {
+    var seg = 96, verts = [], uvs = [], idx = [];
+    for (var i = 0; i <= seg; i++) {
+      var f = i / seg;
+      var a = Math.PI * (0.06 + f * 0.88);   // 从左地平线升起到右地平线
+      var x = Math.cos(a) * radius;
+      var y = Math.sin(a) * radius + yBase;
+      verts.push(x, y, zPos, x * (1 + width / radius), (y - yBase) * (1 + width / radius) + yBase, zPos);
+      uvs.push(f, 0, f, 1);
+      if (i < seg) { var k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+    }
+    var g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    g.setIndex(idx);
+    var m = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false,
+      blending: THREE.NormalBlending,
+      uniforms: { uA: { value: alpha } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
       fragmentShader: [
         'uniform float uA; varying vec2 vUv;',
         'void main(){',
-        '  float t = vUv.y;',
-        '  vec3 c = 0.55 + 0.45*cos(6.28318*(t*0.72 + vec3(0.0,0.33,0.67)));',
-        '  float edge = sin(t*3.14159);',
-        '  gl_FragColor = vec4(c, edge*uA);',
+        '  float t = vUv.y;',                       // 0 内缘(紫) → 1 外缘(红)
+        '  float band = exp(-pow((t-0.5)*2.5,2.0));',
+        '  float spec = smoothstep(0.0,1.0,t);',
+        '  vec3 violet = vec3(0.52,0.44,0.78);',
+        '  vec3 blue   = vec3(0.36,0.60,0.88);',
+        '  vec3 green  = vec3(0.52,0.80,0.58);',
+        '  vec3 yellow = vec3(0.92,0.84,0.54);',
+        '  vec3 red    = vec3(0.92,0.56,0.48);',
+        '  vec3 c = mix(violet, blue, smoothstep(0.0,0.25,spec));',
+        '  c = mix(c, green, smoothstep(0.25,0.50,spec));',
+        '  c = mix(c, yellow, smoothstep(0.50,0.75,spec));',
+        '  c = mix(c, red, smoothstep(0.75,1.0,spec));',
+        '  float ends = sin(vUv.x*3.14159);',
+        '  float a = uA * band * pow(max(ends,0.0),0.75);',
+        '  gl_FragColor = vec4(mix(vec3(0.86,0.92,0.98), c, 0.72), a);',
         '}'
-      ].join('\n'),
-      uniforms: { uA: { value: alpha } }
+      ].join('\n')
     });
+    scene.add(new THREE.Mesh(g, m));
   }
-  // 环绕展厅上空的巨大彩虹环
-  var bigRing = new THREE.Mesh(new THREE.TorusGeometry(36, 2.6, 12, 128), rainbowMat(0.55));
-  bigRing.rotation.x = Math.PI / 2;
-  bigRing.position.set(0, 27, -6);
-  scene.add(bigRing);
-  // 月亮外围的彩虹光环
-  var moonRing = new THREE.Mesh(new THREE.TorusGeometry(13.5, 1.5, 10, 96), rainbowMat(0.62));
-  moonRing.position.set(-28, 40, -95);
-  scene.add(moonRing);
+  naturalRainbow(128, 15, 0.30, -175, -14);
+  naturalRainbow(140, 9,  0.11, -176, -14);   // 淡弱的副虹
 
-  // ---------- 半圆拱桥隧道：弧形黑色照片墙 + 透光拱顶 + 金色拱肋 ----------
-  function archShell(tStart, tLen, material) {
-    var m = new THREE.Mesh(new THREE.CylinderGeometry(ARCH_R, ARCH_R, ROOM_L, 40, 1, true, tStart, tLen), material);
-    m.rotation.x = Math.PI / 2;
-    return m;
+  // ---------- 云白玉石展壁材质（替代黑色背景墙） ----------
+  function stoneTex() {
+    var c = document.createElement('canvas'); c.width = 512; c.height = 512;
+    var ctx = c.getContext('2d');
+    ctx.fillStyle = '#eee9df'; ctx.fillRect(0,0,512,512);
+    // 柔和云石纹理
+    for (var i = 0; i < 46; i++) {
+      var y = (i * 37) % 512;
+      ctx.strokeStyle = 'rgba(196,186,168,' + (0.05 + (i % 5) * 0.018) + ')';
+      ctx.lineWidth = 1 + (i % 3);
+      ctx.beginPath(); ctx.moveTo(0, y);
+      ctx.bezierCurveTo(150, y + (i % 7 - 3) * 14, 340, y - (i % 5 - 2) * 16, 512, y + (i % 9 - 4) * 7);
+      ctx.stroke();
+    }
+    var grd = ctx.createLinearGradient(0,0,0,512);
+    grd.addColorStop(0,'rgba(255,255,255,0.28)');
+    grd.addColorStop(0.7,'rgba(255,255,255,0)');
+    grd.addColorStop(1,'rgba(150,140,122,0.14)');
+    ctx.fillStyle = grd; ctx.fillRect(0,0,512,512);
+    var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
   }
-  var blackArch = new THREE.MeshLambertMaterial({ color:0x08090c, side:THREE.BackSide });
-  // 右侧下拱壁 φ 0°~62°，左侧下拱壁 φ 118°~180°（θ = φ + 90°）
-  scene.add(archShell(Math.PI/2, 62*Math.PI/180, blackArch));
-  scene.add(archShell((118+90)*Math.PI/180, 62*Math.PI/180, blackArch));
-  // 顶部中央拱形天窗：半透明蓝玻璃，可见蓝天白云月亮彩虹
-  var glassArch = new THREE.MeshLambertMaterial({ color:0xa8d9f6, transparent:true,
-    opacity:0.14, depthWrite:false, side:THREE.DoubleSide });
-  scene.add(archShell((62+90)*Math.PI/180, 56*Math.PI/180, glassArch));
-  // 金色半圆拱肋
-  for (var zr = -HALF_L + 1.5; zr <= HALF_L - 1.5; zr += 5.0) {
-    var rib = new THREE.Mesh(new THREE.TorusGeometry(ARCH_R - 0.06, 0.055, 6, 48, Math.PI),
-      mat(0xd4ad52));
-    rib.position.z = zr;
-    scene.add(rib);
-  }
-  // 两端半圆拱墙（封闭隧道端面）
-  var capGeo2 = new THREE.CircleGeometry(ARCH_R, 40, 0, Math.PI);
-  var capB = new THREE.Mesh(capGeo2, new THREE.MeshLambertMaterial({ color:0x08090c, side:THREE.DoubleSide }));
-  capB.position.z = -HALF_L; scene.add(capB);
-  var capF = new THREE.Mesh(capGeo2, new THREE.MeshLambertMaterial({ color:0x08090c, side:THREE.DoubleSide }));
-  capF.position.z = HALF_L; scene.add(capF);
-  // 端面金色拱边
-  [-HALF_L + 0.08, HALF_L - 0.08].forEach(function (zz) {
-    var trim = new THREE.Mesh(new THREE.TorusGeometry(ARCH_R - 0.05, 0.07, 6, 48, Math.PI), mat(0xd4ad52));
-    trim.position.z = zz; scene.add(trim);
-  });
+  var stoneMat = new THREE.MeshLambertMaterial({ map: stoneTex(), side: THREE.DoubleSide });
+  var goldMat = mat(0xc9a86a);
+  var baseMat = new THREE.MeshLambertMaterial({ color: 0xddd7ca });
 
-  // ---------- 地球之眼湖面（水下可见写实锦鲤） ----------
+  // ---------- 地球之眼湖面（水下锦鲤清晰可见） ----------
   var RIPPLE_COUNT = 8;
   var ripples = [];
   for (var ri = 0; ri < RIPPLE_COUNT; ri++) ripples.push(new THREE.Vector4(0, 0, -100, 0));
-  var rippleSeeds = [[-2.5,-11],[2.2,-4],[-1.8,3],[2.8,9],[-2.8,14],[0.5,-15]];
+  var rippleSeeds = [[-2.5,-30],[2.2,-16],[-1.8,-2],[2.8,12],[-2.8,26],[0.5,-44]];
   var waterMat = new THREE.ShaderMaterial({
     uniforms: { uTime: uTime, uRipples: { value: ripples } },
-    transparent: true, opacity: 0.80, depthWrite: false, side: THREE.DoubleSide,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide,
     vertexShader: [
       'uniform float uTime; uniform vec4 uRipples[8]; varying vec3 vW; varying float vWave;',
       'void main(){',
       '  vec4 wp = modelMatrix * vec4(position,1.0);',
-      '  float w = sin(wp.x*0.65+uTime*0.9)*0.035 + cos(wp.z*0.45-uTime*0.7)*0.03;',
-      '  float e = length(vec2(wp.x*0.24, wp.z*0.075));',
-      '  w += sin(e*4.2 - uTime*1.15)*0.035*exp(-e*0.35);',
+      '  float w = sin(wp.x*0.58+uTime*0.9)*0.028 + cos(wp.z*0.38-uTime*0.7)*0.025;',
+      '  float e = length(vec2(wp.x*0.16, wp.z*0.05));',
+      '  w += sin(e*3.6 - uTime*1.1)*0.030*exp(-e*0.28);',
       '  for(int i=0;i<8;i++){',
       '    vec4 r = uRipples[i]; float age=uTime-r.z;',
       '    if(age>0.0 && age<11.0){ float d=length(wp.xz-r.xy);',
-      '      w += sin(d*3.6-age*5.0)*0.06*exp(-age*0.30)*exp(-d*0.15)*r.w; }',
+      '      w += sin(d*3.2-age*4.6)*0.05*exp(-age*0.28)*exp(-d*0.13)*r.w; }',
       '  }',
       '  wp.y += w; vW=wp.xyz; vWave=w;',
       '  gl_Position = projectionMatrix * viewMatrix * wp;',
@@ -302,82 +298,79 @@
     fragmentShader: [
       'uniform float uTime; uniform vec4 uRipples[8]; varying vec3 vW; varying float vWave;',
       'void main(){',
-      '  float A = 13.0, B = 28.0;',
+      '  float A = 17.0, B = 62.0;',
       '  float zn = clamp(abs(vW.z)/B, 0.0, 1.0);',
       '  float halfWidth = A * max(0.02, 1.0 - zn*zn);',
       '  float nx = abs(vW.x) / halfWidth;',
       '  float inEye = (abs(vW.z) < B) ? (1.0 - smoothstep(0.90,1.02,nx)) : 0.0;',
       '  float shore = (abs(vW.z) < B) ? exp(-pow((nx-0.96)*12.0,2.0)) : 0.0;',
-      '  float iris = length(vec2(vW.x*0.55, vW.z*0.17));',
-      '  vec3 deepEye = vec3(0.01,0.18,0.42);',
-      '  vec3 irisCol = mix(vec3(0.04,0.48,0.72), deepEye, smoothstep(1.0,5.0,iris));',
-      '  float pupil = 1.0 - smoothstep(2.2,3.6,iris);',
-      '  irisCol = mix(irisCol, vec3(0.005,0.06,0.18), pupil);',
-      '  float irisRings = sin(iris*3.6 - uTime*0.9)*0.5+0.5;',
-      '  irisCol += vec3(0.06,0.18,0.20)*irisRings*0.35;',
-      '  vec3 outerCol = vec3(0.10,0.48,0.64);',
-      '  vec3 col = mix(outerCol, irisCol, inEye);',
-      '  col += vec3(0.72,0.90,0.95)*shore*0.45;',
-      '  float c1=sin(vW.x*1.35+uTime*1.5)*sin(vW.z*1.05-uTime*1.1);',
-      '  col += vec3(0.24,0.42,0.44)*pow(max(0.0,c1),3.0)*0.45;',
+      '  float iris = length(vec2(vW.x*0.42, vW.z*0.11));',
+      '  vec3 deepEye = vec3(0.015,0.22,0.45);',
+      '  vec3 irisCol = mix(vec3(0.05,0.52,0.74), deepEye, smoothstep(1.0,5.0,iris));',
+      '  float pupil = 1.0 - smoothstep(2.0,3.4,iris);',
+      '  irisCol = mix(irisCol, vec3(0.008,0.08,0.20), pupil);',
+      '  float irisRings = sin(iris*3.4 - uTime*0.8)*0.5+0.5;',
+      '  irisCol += vec3(0.05,0.15,0.18)*irisRings*0.3;',
+      '  vec3 col = mix(vec3(0.14,0.52,0.66), irisCol, inEye);',
+      '  col += vec3(0.75,0.92,0.96)*shore*0.38;',
+      '  float c1=sin(vW.x*1.25+uTime*1.4)*sin(vW.z*0.95-uTime*1.0);',
+      '  col += vec3(0.20,0.36,0.40)*pow(max(0.0,c1),3.0)*0.35;',
       '  float rings=0.0;',
       '  for(int i=0;i<8;i++){ vec4 r=uRipples[i]; float age=uTime-r.z;',
       '    if(age>0.0&&age<11.0){ float d=length(vW.xz-r.xy);',
-      '      rings += pow(max(0.0,sin(d*3.6-age*5.0)),10.0)*exp(-age*0.28)*exp(-d*0.13)*r.w; } }',
-      '  col += vec3(0.78,0.95,1.0)*min(rings,1.4)*0.65;',
+      '      rings += pow(max(0.0,sin(d*3.2-age*4.6)),10.0)*exp(-age*0.26)*exp(-d*0.12)*r.w; } }',
+      '  col += vec3(0.80,0.95,1.0)*min(rings,1.3)*0.55;',
       '  vec3 vd=normalize(cameraPosition-vW);',
       '  float fres=pow(1.0-clamp(vd.y,0.0,1.0),3.0);',
-      '  col=mix(col,vec3(0.50,0.80,0.98),fres*0.42);',
-      '  float fogAmt=smoothstep(35.0,110.0,length(vW.xz-cameraPosition.xz));',
-      '  col=mix(col,vec3(0.66,0.85,0.97),fogAmt*0.75);',
-      '  gl_FragColor=vec4(col,0.80);',
+      '  col=mix(col,vec3(0.55,0.83,0.98),fres*0.36);',
+      '  float fogAmt=smoothstep(50.0,150.0,length(vW.xz-cameraPosition.xz));',
+      '  col=mix(col,vec3(0.72,0.87,0.97),fogAmt*0.70);',
+      '  float alpha = mix(0.72, 0.40, inEye);',   // 眼形湖内更通透，鱼影清晰
+      '  gl_FragColor=vec4(col, alpha);',
       '}'
     ].join('\n')
   });
-  var water = new THREE.Mesh(new THREE.PlaneGeometry(90, 120, 100, 140), waterMat);
+  var water = new THREE.Mesh(new THREE.PlaneGeometry(130, 190, 90, 140), waterMat);
   water.rotation.x = -Math.PI / 2;
   water.renderOrder = 3;
   scene.add(water);
-
-  // 湖底（深蓝，衬托水下鱼影）
-  var bed = new THREE.Mesh(new THREE.PlaneGeometry(90, 120), mat(0x06243f));
-  bed.rotation.x = -Math.PI / 2;
-  bed.position.y = -1.8;
+  var bed = new THREE.Mesh(new THREE.PlaneGeometry(130, 190), mat(0x0b3454));
+  bed.rotation.x = -Math.PI / 2; bed.position.y = -2.4;
   scene.add(bed);
 
-  // 中央透明玻璃步道（供人物行走，不遮挡湖面）
-  var walkway = new THREE.Mesh(new THREE.PlaneGeometry(2.3, ROOM_L - 2),
-    new THREE.MeshBasicMaterial({ color:0xdff4ff, transparent:true, opacity:0.10, depthWrite:false, side:THREE.DoubleSide }));
-  walkway.rotation.x = -Math.PI / 2; walkway.position.y = 0.03; walkway.renderOrder = 4;
+  // 中央透明玻璃步道
+  var walkway = new THREE.Mesh(new THREE.PlaneGeometry(3.2, GALLERY_L - 2),
+    new THREE.MeshBasicMaterial({ color:0xe6f6ff, transparent:true, opacity:0.12, depthWrite:false, side:THREE.DoubleSide }));
+  walkway.rotation.x = -Math.PI / 2; walkway.position.y = 0.05; walkway.renderOrder = 4;
   scene.add(walkway);
+  [-1.62, 1.62].forEach(function (x) {
+    var rail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, GALLERY_L - 2), goldMat);
+    rail.position.set(x, 0.06, 0); scene.add(rail);
+  });
 
-  // ---------- 水下写实锦鲤（真实照片贴图，时不时游过） ----------
+  // ---------- 水下写实锦鲤（明显可见，时不时从湖底游过） ----------
   var fishTexNames = ['fish/koi-gold.png', 'fish/koi-kohaku.png', 'fish/goldfish.png'];
   var fishTextures = fishTexNames.map(function (u) {
-    var t = new THREE.TextureLoader().load(u);
-    t.encoding = THREE.sRGBEncoding;
-    return t;
+    var t = new THREE.TextureLoader().load(u); t.encoding = THREE.sRGBEncoding; return t;
   });
   var fishes = [];
-  for (var fi = 0; fi < 11; fi++) {
-    var tex = fishTextures[fi % fishTextures.length];
-    var fm = new THREE.MeshBasicMaterial({ map:tex, transparent:true, opacity:0.0,
+  for (var fi = 0; fi < 15; fi++) {
+    var fm = new THREE.MeshBasicMaterial({ map:fishTextures[fi % 3], transparent:true, opacity:0.92,
       depthWrite:false, side:THREE.DoubleSide, fog:true });
     var plane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), fm);
-    plane.rotation.order = 'YXZ';
-    plane.rotation.x = -Math.PI / 2;   // 平躺水面下，鱼头朝 -Z
-    var sz = 1.15 + (fi % 5) * 0.22;
-    var aspect = (fi % 3 === 0) ? 1.0 : (fi % 3 === 1 ? 0.48 : 0.54);
+    plane.rotation.order = 'YXZ'; plane.rotation.x = -Math.PI / 2;
+    var sz = 2.1 + (fi % 5) * 0.34;
+    var aspect = (fi % 3 === 0) ? 0.62 : (fi % 3 === 1 ? 0.56 : 0.66);
     plane.scale.set(sz * aspect, sz, 1);
     plane.renderOrder = 2;
     var f = {
-      mesh: plane, phase: fi * 2.13, speed: 0.17 + (fi % 6) * 0.025,
-      cx: (fi % 2 ? 1 : -1) * (1.6 + (fi % 4) * 1.5),
-      cz: -14 + (fi % 7) * 4.8,
-      rx: 2.0 + (fi % 4) * 0.9,
-      rz: 3.0 + (fi % 5) * 0.8,
-      depth: -0.34 - (fi % 4) * 0.18,
-      appear: (fi * 6.3) % 26,
+      mesh: plane, phase: fi * 1.91, speed: 0.20 + (fi % 6) * 0.030,
+      cx: (fi % 2 ? 1 : -1) * (0.8 + (fi % 4) * 1.25),
+      cz: -40 + (fi % 9) * 10,
+      rx: 2.2 + (fi % 4) * 0.85,
+      rz: 5.0 + (fi % 5) * 1.6,
+      depth: -0.28 - (fi % 4) * 0.16,
+      appear: fi < 9 ? -1 : (fi * 5.7) % 30,   // 前 9 条常驻，后 6 条间歇出现
       dir: fi % 2 ? 1 : -1
     };
     plane.position.set(f.cx, f.depth, f.cz);
@@ -385,36 +378,45 @@
   }
   var fA = new THREE.Vector3(), fB = new THREE.Vector3();
   function fishPos(f, t, out) {
-    var a = f.phase + f.speed * f.dir * (t + 1.4 * Math.sin(t * 0.22 + f.phase));
+    var a = f.phase + f.speed * f.dir * (t + 1.3 * Math.sin(t * 0.24 + f.phase));
     return out.set(
-      Math.max(-9.0, Math.min(9.0, f.cx + Math.sin(a) * f.rx + Math.sin(a * 0.4) * 0.5)),
-      f.depth + Math.sin(a * 1.7) * 0.06,
-      Math.max(-24.0, Math.min(24.0, f.cz + Math.cos(a * 0.82) * f.rz))
+      Math.max(-10.5, Math.min(10.5, f.cx + Math.sin(a) * f.rx + Math.sin(a * 0.4) * 0.6)),
+      f.depth + Math.sin(a * 1.7) * 0.05,
+      Math.max(-62.0, Math.min(62.0, f.cz + Math.cos(a * 0.78) * f.rz))
     );
   }
 
-  // ---------- 画作（黑色展墙 + 轻量纹理，绝不黑屏） ----------
+  // ---------- 20 座独立云白玉石展壁（照片放大约 20 倍） ----------
   var loader = new THREE.TextureLoader();
   var panels = [];
-  var PW = 2.55, PH = 1.47;
   ITEMS.forEach(function (it, i) {
     var side = i < 10 ? 'L' : 'R';
     var idx = i % 10;
-    var zPos = -HALF_L + 2.6 + idx * ((ROOM_L - 5.2) / 9);
-    var PH_Y = 2.35;
-    var alpha = Math.asin(PH_Y / ARCH_R);
-    var rIn = ARCH_R - 0.12;
+    var zPos = -((10 - 1) * PITCH) / 2 + idx * PITCH;
+    var xFace = side === 'L' ? -HALF_W : HALF_W;
     var rotY = side === 'L' ? Math.PI / 2 : -Math.PI / 2;
-    // 沿半圆拱壁贴合悬挂，随拱面倾斜
+
     var holder = new THREE.Group();
-    holder.position.set(side === 'L' ? -rIn * Math.cos(alpha) : rIn * Math.cos(alpha), rIn * Math.sin(alpha), zPos);
-    holder.rotation.z = side === 'L' ? -alpha : alpha;
+    holder.position.set(xFace, 0, zPos);
+    holder.rotation.y = rotY;
     scene.add(holder);
-    var frameColor = it.free ? 0x2f9d5b : 0xd4ad52;
-    var frame = new THREE.Mesh(new THREE.PlaneGeometry(PW + 0.16, PH + 0.16), mat(frameColor));
-    frame.rotation.y = rotY; holder.add(frame);
-    var pm = new THREE.MeshBasicMaterial({ color: 0x141820 });
+
+    // 云白玉石展壁本体（宽于画面，留出白玉石边框）
+    var wall = new THREE.Mesh(new THREE.PlaneGeometry(PW + 0.85, PH + 1.05), stoneMat);
+    wall.position.set(0, PANEL_Y - 0.08, -0.06);
+    holder.add(wall);
+    // 底部石座 + 金色压线
+    var plinth = new THREE.Mesh(new THREE.BoxGeometry(PW + 1.05, 0.62, 0.42), baseMat);
+    plinth.position.set(0, 0.31, -0.28); holder.add(plinth);
+    var trim = new THREE.Mesh(new THREE.BoxGeometry(PW + 1.05, 0.055, 0.45), goldMat);
+    trim.position.set(0, 0.65, -0.28); holder.add(trim);
+    // 画面鎏金细框
+    var frame = new THREE.Mesh(new THREE.PlaneGeometry(PW + 0.18, PH + 0.18),
+      mat(it.free ? 0x5bb37c : 0xc9a86a));
+    frame.position.set(0, PANEL_Y, 0.005); holder.add(frame);
+    var pm = new THREE.MeshBasicMaterial({ color: 0xdfd9cf });
     var mesh = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), pm);
+    mesh.position.set(0, PANEL_Y, 0.02); mesh.userData.item = it;
     (function (material, name) {
       function tryTex(url, fallback) {
         loader.load(url, function (tex) {
@@ -424,60 +426,54 @@
       }
       tryTex('../tn/' + name + '.jpg', '../free/' + name + '.jpg');
     })(pm, it.file);
-    mesh.position.x = side === 'L' ? 0.03 : -0.03;
-    mesh.rotation.y = rotY; mesh.userData.item = it;
     holder.add(mesh); panels.push(mesh);
   });
 
-  // ---------- 现代版人物形象（手脚随操作变化） ----------
-  var skin = new THREE.MeshLambertMaterial({ color:0xf0c39b });
-  var jacket = new THREE.MeshLambertMaterial({ color:0x243c5e });
-  var shirt = new THREE.MeshLambertMaterial({ color:0xf4f6f8 });
-  var jeans = new THREE.MeshLambertMaterial({ color:0x1d2a3a });
-  var hairMat = new THREE.MeshLambertMaterial({ color:0x201c1a });
-  var shoeMat = new THREE.MeshLambertMaterial({ color:0xf2f2f0 });
-  var capGeo = THREE.CapsuleGeometry || THREE.CylinderGeometry;
-
-  var avatar = new THREE.Group();
-  var bodyRoot = new THREE.Group(); avatar.add(bodyRoot);
-  var torso = new THREE.Mesh(new capGeo(0.17, 0.38, 5, 12), jacket);
-  torso.scale.set(1.22, 1, 0.78); torso.position.y = 1.18; bodyRoot.add(torso);
-  var collar = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), shirt);
-  collar.scale.set(1, 0.55, 0.8); collar.position.y = 1.47; bodyRoot.add(collar);
-  var head = new THREE.Mesh(new THREE.SphereGeometry(0.135, 14, 12), skin);
-  head.position.y = 1.67; bodyRoot.add(head);
-  var hair = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 10), hairMat);
-  hair.scale.set(1.03, 0.78, 1.02); hair.position.set(0, 1.73, 0.015); bodyRoot.add(hair);
-  var neck = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.1, 8), skin);
-  neck.position.y = 1.53; bodyRoot.add(neck);
-
-  var arms = [], legs = [];
-  for (var side = -1; side <= 1; side += 2) {
-    var ap = new THREE.Group(); ap.position.set(side * 0.255, 1.44, 0); bodyRoot.add(ap);
-    var upperA = new THREE.Mesh(new capGeo(0.052, 0.22, 4, 10), jacket);
-    upperA.position.y = -0.145; ap.add(upperA);
-    var elbow = new THREE.Group(); elbow.position.y = -0.29; ap.add(elbow);
-    var foreA = new THREE.Mesh(new capGeo(0.044, 0.20, 4, 10), jacket);
-    foreA.position.y = -0.12; elbow.add(foreA);
-    var hand = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), skin);
-    hand.position.y = -0.25; elbow.add(hand);
-    arms.push({ pivot: ap, elbow: elbow, side: side });
-
-    var lp = new THREE.Group(); lp.position.set(side * 0.105, 0.92, 0); bodyRoot.add(lp);
-    var thigh = new THREE.Mesh(new capGeo(0.072, 0.28, 4, 10), jeans);
-    thigh.position.y = -0.19; lp.add(thigh);
-    var knee = new THREE.Group(); knee.position.y = -0.40; lp.add(knee);
-    var shin = new THREE.Mesh(new capGeo(0.058, 0.28, 4, 10), jeans);
-    shin.position.y = -0.17; knee.add(shin);
-    var shoe = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.075, 0.23), shoeMat);
-    shoe.position.set(0, -0.36, -0.045); knee.add(shoe);
-    legs.push({ pivot: lp, knee: knee, side: side });
+  // ---------- 韩立 1:1 古装形象（蓝衣+发髻，手脚随操作动画） ----------
+  var AV_H = 2.35, AV_W = AV_H * (512 / 896);
+  var texLoader = new THREE.TextureLoader();
+  function partTex(name) {
+    var t = texLoader.load('assets/' + name);
+    t.encoding = THREE.sRGBEncoding; return t;
   }
-  avatar.position.set(0, 0.03, HALF_L - 2.4);
+  var PARTS = ['head', 'torso', 'armL', 'armR', 'lower'];
+  // 归一化画布内的肩/颈/胯枢轴坐标（与 make_assets.py 切片一致）
+  var PIVOTS = {
+    front: { head:[0.50,0.205], armL:[0.355,0.215], armR:[0.645,0.215], lower:[0.50,0.430], torso:[0.50,0.320] },
+    back:  { head:[0.50,0.215], armL:[0.350,0.220], armR:[0.650,0.220], lower:[0.50,0.430], torso:[0.50,0.320] }
+  };
+  function buildFigure(view) {
+    var root = new THREE.Group();
+    var joints = {};
+    PARTS.forEach(function (pname) {
+      var pv = PIVOTS[view][pname];
+      var ox = (pv[0] - 0.5) * AV_W;
+      var oy = (0.5 - pv[1]) * AV_H;
+      var pivot = new THREE.Group();
+      pivot.position.set(ox, oy, 0);
+      var m = new THREE.Mesh(new THREE.PlaneGeometry(AV_W, AV_H),
+        new THREE.MeshBasicMaterial({ map: partTex('hanli-' + view + '-' + pname + '.png'),
+          transparent:true, alphaTest:0.02, depthWrite:false, side:THREE.DoubleSide, fog:false }));
+      m.position.set(-ox, -oy, 0);
+      m.renderOrder = 6;
+      pivot.add(m);
+      root.add(pivot);
+      joints[pname] = pivot;
+    });
+    return { root:root, joints:joints };
+  }
+  var avatar = new THREE.Group();
+  var bodyLift = new THREE.Group();
+  bodyLift.position.y = 0.06 + (0.98 - 0.5) * AV_H;   // 让靴底准确落在步道平面
+  var figFront = buildFigure('f'), figBack = buildFigure('b');
+  bodyLift.add(figFront.root); bodyLift.add(figBack.root);
+  avatar.add(bodyLift);
+  avatar.position.set(0, 0, HALF_L - 4.0);
   scene.add(avatar);
 
   // ---------- 相机与输入 ----------
-  var yaw = 0, pitch = 0.08;
+  var yaw = 0, orbit = 0;           // yaw=人物朝向，orbit=相机绕人物的角度（0 背后 / π 正面）
+  var pitch = 0.10;
   var pos = avatar.position.clone();
   var thirdPerson = true;
   var press = { fwd:0, back:0, left:0, right:0 };
@@ -485,33 +481,38 @@
 
   function updateCamera() {
     if (thirdPerson) {
-      var d = 4.3, cp = Math.cos(pitch);
-      camera.position.set(pos.x + Math.sin(yaw)*d*cp, 2.0 + Math.sin(pitch)*2.2, pos.z + Math.cos(yaw)*d*cp);
-      camera.lookAt(pos.x - Math.sin(yaw)*2.4, 1.35, pos.z - Math.cos(yaw)*2.4);
+      var d = 5.6, cp = Math.cos(pitch);
+      var ang = yaw + orbit;
+      camera.position.set(pos.x + Math.sin(ang) * d * cp, 2.2 + Math.sin(pitch) * 2.6, pos.z + Math.cos(ang) * d * cp);
+      camera.lookAt(pos.x, 1.55, pos.z);
     } else {
-      camera.position.set(pos.x, EYE + 0.03, pos.z);
-      camera.rotation.order = 'YXZ';
-      camera.rotation.y = yaw;
-      camera.rotation.x = pitch * 0.7;
+      camera.position.set(pos.x, EYE + 0.05, pos.z);
+      camera.rotation.order = 'YXZ'; camera.rotation.y = yaw + orbit; camera.rotation.x = pitch * 0.6;
     }
+    // 按相机相对人物朝向自动切换正/背面 1:1 贴图
+    var facing = Math.cos(orbit);
+    figBack.root.visible = thirdPerson && facing >= 0;
+    figFront.root.visible = !thirdPerson || facing < 0;
   }
-  avatar.visible = thirdPerson;
   updateCamera();
 
   document.getElementById('viewBtn').addEventListener('click', function () {
     thirdPerson = !thirdPerson;
-    avatar.visible = thirdPerson;
     this.textContent = thirdPerson ? '👤 第三人称' : '👁 第一人称';
+    updateCamera();
+  });
+  document.getElementById('turnBtn').addEventListener('click', function () {
+    orbit = Math.abs(orbit) < 1 ? Math.PI : 0;
+    this.textContent = Math.abs(orbit) < 1 ? '🔄 转身看正面' : '🔄 转身看背面';
+    updateCamera();
   });
 
   function bindBtn(id, key) {
     var el = document.getElementById(id);
     function down(e) { e.preventDefault(); press[key] = 1; el.classList.add('pressed'); }
     function up(e) { if (e) e.preventDefault(); press[key] = 0; el.classList.remove('pressed'); }
-    el.addEventListener('pointerdown', down);
-    el.addEventListener('pointerup', up);
-    el.addEventListener('pointerleave', up);
-    el.addEventListener('pointercancel', up);
+    el.addEventListener('pointerdown', down); el.addEventListener('pointerup', up);
+    el.addEventListener('pointerleave', up); el.addEventListener('pointercancel', up);
   }
   bindBtn('btnFwd','fwd'); bindBtn('btnBack','back');
   bindBtn('btnLeft','left'); bindBtn('btnRight','right');
@@ -532,14 +533,14 @@
   var canvasEl = renderer.domElement;
   var ray = new THREE.Raycaster(), pointer = new THREE.Vector2();
   canvasEl.addEventListener('pointerdown', function (e) {
-    dragState = { x:e.clientX, y:e.clientY, moved:0, yaw:yaw, pitch:pitch };
+    dragState = { x:e.clientX, y:e.clientY, moved:0, orbit:orbit, pitch:pitch };
   });
   window.addEventListener('pointermove', function (e) {
     if (!dragState) return;
     var dx = e.clientX - dragState.x, dy = e.clientY - dragState.y;
     dragState.moved = Math.max(dragState.moved, Math.abs(dx)+Math.abs(dy));
-    yaw = dragState.yaw - dx * 0.0045;
-    pitch = Math.max(-0.22, Math.min(0.75, dragState.pitch - dy * 0.0035));
+    orbit = dragState.orbit - dx * 0.005;
+    pitch = Math.max(-0.20, Math.min(0.72, dragState.pitch - dy * 0.0035));
   });
   window.addEventListener('pointerup', function (e) {
     if (!dragState) return;
@@ -555,35 +556,32 @@
 
   // ---------- 主循环 ----------
   var clock = new THREE.Clock();
-  var SPEED = 3.2, TURN = 1.6;
+  var SPEED = 4.2, TURN = 1.6;
   function tick() {
     requestAnimationFrame(tick);
     var dt = Math.min(clock.getDelta(), 0.05);
     var t = clock.elapsedTime;
     uTime.value = t;
+    skyU.value = (skyU.value + dt * 0.0014) % 1;
 
-    // 云朵漂移 & 彩虹环缓慢旋转
-    for (var ci = 0; ci < clouds.length; ci++) {
-      clouds[ci].position.x += clouds[ci].userData.speed * dt;
-      if (clouds[ci].position.x > 90) clouds[ci].position.x = -90;
-    }
-    bigRing.rotation.z = t * 0.025;
-
-    // 定点涟漪
+    // 涟漪
     for (var ri = 0; ri < rippleSeeds.length; ri++) {
       var sd = rippleSeeds[ri], period = 5.5 + (ri % 3) * 1.7;
       ripples[ri].set(sd[0], sd[1], Math.floor(t/period)*period - 0.3, 0.85);
     }
-    // 水下锦鲤：时不时浮现几条，游动时泛起涟漪
+    // 水下锦鲤
     var active = 0, firstX = 0, firstZ = 0, secondX = 0, secondZ = 0;
     for (var k = 0; k < fishes.length; k++) {
       var f = fishes[k];
       fishPos(f, t, fA); fishPos(f, t + 0.08, fB);
       f.mesh.position.copy(fA);
-      f.mesh.rotation.y = Math.atan2(-(fB.x - fA.x), -(fB.z - fA.z)) + Math.sin(t*2.6 + f.phase)*0.055;
-      var cyc = (t + f.appear) % 26;
-      var vis = cyc < 16 ? Math.min(1, cyc/2.5) * Math.min(1, (16-cyc)/2.5) : 0;
-      f.mesh.material.opacity = vis * 0.94;
+      f.mesh.rotation.y = Math.atan2(-(fB.x - fA.x), -(fB.z - fA.z)) + Math.sin(t*2.4 + f.phase)*0.06;
+      var vis = 0.95;
+      if (f.appear >= 0) {
+        var cyc = (t + f.appear) % 30;
+        vis = cyc < 18 ? Math.min(1, cyc/2.2) * Math.min(1, (18-cyc)/2.2) * 0.95 : 0;
+      }
+      f.mesh.material.opacity = vis;
       if (vis > 0.35) {
         active++;
         if (active === 1) { firstX = fA.x; firstZ = fA.z; }
@@ -593,35 +591,34 @@
     ripples[6].set(firstX, firstZ, Math.floor(t/2.6)*2.6 - 0.15, active ? 0.65 : 0);
     ripples[7].set(secondX, secondZ, Math.floor(t/3.3)*3.3 - 0.15, active > 1 ? 0.50 : 0);
 
-    // 人物操作与手脚动画
+    // 韩立行走与转向动画
     if (press.left) yaw += TURN * dt;
     if (press.right) yaw -= TURN * dt;
     var mv = (press.fwd ? 1 : 0) - (press.back ? 1 : 0);
     var moving = mv !== 0;
     if (moving) {
       var fx = -Math.sin(yaw), fz = -Math.cos(yaw);
-      pos.x = Math.max(-HALF_W + 0.9, Math.min(HALF_W - 0.9, pos.x + fx * SPEED * dt * mv));
-      pos.z = Math.max(-HALF_L + 1.2, Math.min(HALF_L - 1.2, pos.z + fz * SPEED * dt * mv));
-      walkPhase += dt * (mv > 0 ? 8.2 : -7.4);
+      pos.x = Math.max(-HALF_W + 1.9, Math.min(HALF_W - 1.9, pos.x + fx * SPEED * dt * mv));
+      pos.z = Math.max(-HALF_L + 2.0, Math.min(HALF_L - 2.0, pos.z + fz * SPEED * dt * mv));
+      walkPhase += dt * (mv > 0 ? 7.4 : -6.8);
+      orbit += (0 - orbit) * Math.min(1, dt * 2.2);   // 前行时相机自然回到身后
     }
-    avatar.position.copy(pos);
+    avatar.position.set(pos.x, 0.06 + (moving ? Math.abs(Math.sin(walkPhase)) * 0.055 : Math.sin(t*1.4)*0.01), pos.z);
     avatar.rotation.y = yaw;
-    var sw = moving ? Math.sin(walkPhase) : 0;
+    var sw = moving ? Math.sin(walkPhase) : Math.sin(t * 1.2) * 0.12;
     var turning = (press.left ? 1 : 0) - (press.right ? 1 : 0);
-    bodyRoot.position.y = moving ? Math.abs(Math.sin(walkPhase)) * 0.045 : Math.sin(t*1.6)*0.008;
-    bodyRoot.rotation.z = turning * 0.08;
-    head.rotation.y = turning * 0.28;
-    for (var li = 0; li < legs.length; li++) {
-      var lp = legs[li];
-      lp.pivot.rotation.x = sw * 0.58 * lp.side;
-      lp.knee.rotation.x = Math.max(0, -sw * lp.side) * 0.62;
-    }
-    for (var ai = 0; ai < arms.length; ai++) {
-      var ap = arms[ai];
-      ap.pivot.rotation.x = -sw * 0.48 * ap.side + turning * 0.28;
-      ap.pivot.rotation.z = ap.side * (0.08 + Math.abs(turning) * 0.26);
-      ap.elbow.rotation.x = moving ? -0.25 - Math.max(0, sw*ap.side)*0.35 : -0.12 + Math.sin(t*1.6+ai)*0.04;
-    }
+    [figFront, figBack].forEach(function (fig) {
+      var j = fig.joints;
+      j.torso.rotation.z = turning * 0.05;
+      j.head.rotation.z = turning * 0.07 + (moving ? Math.sin(walkPhase*2)*0.015 : 0);
+      j.head.rotation.y = turning * 0.14;
+      j.armL.rotation.z = -0.06 + sw * 0.30 + turning * 0.20;
+      j.armR.rotation.z =  0.06 - sw * 0.30 + turning * 0.20;
+      j.armL.rotation.x = moving ? Math.sin(walkPhase) * 0.18 : 0;
+      j.armR.rotation.x = moving ? -Math.sin(walkPhase) * 0.18 : 0;
+      j.lower.rotation.z = sw * 0.045;
+      j.lower.rotation.x = moving ? 0.03 : 0;
+    });
     updateCamera();
     renderer.render(scene, camera);
   }
