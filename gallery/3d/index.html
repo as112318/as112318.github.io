@@ -456,8 +456,8 @@
   });
 
   // ---------- 走廊最前端：水彩仙境巨幕（亭台 / 石拱桥 / 碧水粉莲 / 云雾） ----------
-  // 按反馈放大 200 倍（线性尺寸）、推远 10 倍：成为铺满天际的国风仙境巨幕
-  var XJ_SCALE = 200, XJ_FAR = 10;
+  // 从 200 倍回调至 100 倍（线性尺寸）、保持推远 10 倍：仙境铺满视野且可看清全貌
+  var XJ_SCALE = 100, XJ_FAR = 10;
   var xjW = (2 * HALF_W + 8) * XJ_SCALE, xjH = xjW * 1170 / 2048;
   var xjMat = new THREE.MeshBasicMaterial({ color: 0xdfeaea, side: THREE.DoubleSide, fog: false });
   var xjWall = new THREE.Mesh(new THREE.PlaneGeometry(xjW, xjH), xjMat);
@@ -647,7 +647,7 @@
       wrap.position.set(-ctr.x * s, -box.min.y * s, -ctr.z * s);
       wrap.rotation.y = Math.PI;   // 使正面朝向人物前进方向 -Z
       figureGroup.add(wrap);
-      body.add(buildSword());      // 剑不随第一人称隐藏，视线下方可看到剑尖
+      // 按用户要求不持剑：不叠加程序化长剑，人物本体即旧版真 3D 韩立模型
       fallback.visible = false;
       useModel = true;
       updateCamera();
