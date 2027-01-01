@@ -120,8 +120,8 @@
     return;
   }
 
-  var ROOM_W = 14, ROOM_L = 40, WALL_H = 5.4;
-  var HALF_W = ROOM_W / 2, HALF_L = ROOM_L / 2;
+  var ROOM_W = 14, ROOM_L = 40, WALL_H = 7.0;
+  var HALF_W = ROOM_W / 2, HALF_L = ROOM_L / 2, ARCH_R = HALF_W;
   var EYE = 1.62;
 
   var scene = new THREE.Scene();
@@ -242,23 +242,38 @@
   moonRing.position.set(-28, 40, -95);
   scene.add(moonRing);
 
-  // ---------- 黑色照片背景墙（开放天空，不封顶） ----------
-  var blackWall = new THREE.MeshLambertMaterial({ color: 0x08090c });
-  var wallL = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_L, WALL_H), blackWall);
-  wallL.rotation.y = Math.PI / 2; wallL.position.set(-HALF_W, WALL_H / 2, 0); scene.add(wallL);
-  var wallR = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_L, WALL_H), blackWall);
-  wallR.rotation.y = -Math.PI / 2; wallR.position.set(HALF_W, WALL_H / 2, 0); scene.add(wallR);
-  var wallB = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_W, WALL_H), blackWall);
-  wallB.position.set(0, WALL_H / 2, -HALF_L); scene.add(wallB);
-  var wallF = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_W, WALL_H), blackWall);
-  wallF.rotation.y = Math.PI; wallF.position.set(0, WALL_H / 2, HALF_L); scene.add(wallF);
-  // 黑色墙顶金色压边
-  for (var s = -1; s <= 1; s += 2) {
-    var rail = new THREE.Mesh(new THREE.PlaneGeometry(0.07, ROOM_L), mat(0xc8a45c));
-    rail.rotation.y = s > 0 ? -Math.PI / 2 : Math.PI / 2;
-    rail.position.set(s * (HALF_W - 0.02), WALL_H - 0.04, 0);
-    scene.add(rail);
+  // ---------- 半圆拱桥隧道：弧形黑色照片墙 + 透光拱顶 + 金色拱肋 ----------
+  function archShell(tStart, tLen, material) {
+    var m = new THREE.Mesh(new THREE.CylinderGeometry(ARCH_R, ARCH_R, ROOM_L, 40, 1, true, tStart, tLen), material);
+    m.rotation.x = Math.PI / 2;
+    return m;
   }
+  var blackArch = new THREE.MeshLambertMaterial({ color:0x08090c, side:THREE.BackSide });
+  // 右侧下拱壁 φ 0°~62°，左侧下拱壁 φ 118°~180°（θ = φ + 90°）
+  scene.add(archShell(Math.PI/2, 62*Math.PI/180, blackArch));
+  scene.add(archShell((118+90)*Math.PI/180, 62*Math.PI/180, blackArch));
+  // 顶部中央拱形天窗：半透明蓝玻璃，可见蓝天白云月亮彩虹
+  var glassArch = new THREE.MeshLambertMaterial({ color:0xa8d9f6, transparent:true,
+    opacity:0.14, depthWrite:false, side:THREE.DoubleSide });
+  scene.add(archShell((62+90)*Math.PI/180, 56*Math.PI/180, glassArch));
+  // 金色半圆拱肋
+  for (var zr = -HALF_L + 1.5; zr <= HALF_L - 1.5; zr += 5.0) {
+    var rib = new THREE.Mesh(new THREE.TorusGeometry(ARCH_R - 0.06, 0.055, 6, 48, Math.PI),
+      mat(0xd4ad52));
+    rib.position.z = zr;
+    scene.add(rib);
+  }
+  // 两端半圆拱墙（封闭隧道端面）
+  var capGeo2 = new THREE.CircleGeometry(ARCH_R, 40, 0, Math.PI);
+  var capB = new THREE.Mesh(capGeo2, new THREE.MeshLambertMaterial({ color:0x08090c, side:THREE.DoubleSide }));
+  capB.position.z = -HALF_L; scene.add(capB);
+  var capF = new THREE.Mesh(capGeo2, new THREE.MeshLambertMaterial({ color:0x08090c, side:THREE.DoubleSide }));
+  capF.position.z = HALF_L; scene.add(capF);
+  // 端面金色拱边
+  [-HALF_L + 0.08, HALF_L - 0.08].forEach(function (zz) {
+    var trim = new THREE.Mesh(new THREE.TorusGeometry(ARCH_R - 0.05, 0.07, 6, 48, Math.PI), mat(0xd4ad52));
+    trim.position.z = zz; scene.add(trim);
+  });
 
   // ---------- 地球之眼湖面（水下可见写实锦鲤） ----------
   var RIPPLE_COUNT = 8;
@@ -386,11 +401,18 @@
     var side = i < 10 ? 'L' : 'R';
     var idx = i % 10;
     var zPos = -HALF_L + 2.6 + idx * ((ROOM_L - 5.2) / 9);
-    var xPos = side === 'L' ? -HALF_W + 0.06 : HALF_W - 0.06;
+    var PH_Y = 2.35;
+    var alpha = Math.asin(PH_Y / ARCH_R);
+    var rIn = ARCH_R - 0.12;
     var rotY = side === 'L' ? Math.PI / 2 : -Math.PI / 2;
+    // 沿半圆拱壁贴合悬挂，随拱面倾斜
+    var holder = new THREE.Group();
+    holder.position.set(side === 'L' ? -rIn * Math.cos(alpha) : rIn * Math.cos(alpha), rIn * Math.sin(alpha), zPos);
+    holder.rotation.z = side === 'L' ? -alpha : alpha;
+    scene.add(holder);
     var frameColor = it.free ? 0x2f9d5b : 0xd4ad52;
     var frame = new THREE.Mesh(new THREE.PlaneGeometry(PW + 0.16, PH + 0.16), mat(frameColor));
-    frame.position.set(xPos, 2.25, zPos); frame.rotation.y = rotY; scene.add(frame);
+    frame.rotation.y = rotY; holder.add(frame);
     var pm = new THREE.MeshBasicMaterial({ color: 0x141820 });
     var mesh = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), pm);
     (function (material, name) {
@@ -402,9 +424,9 @@
       }
       tryTex('../tn/' + name + '.jpg', '../free/' + name + '.jpg');
     })(pm, it.file);
-    mesh.position.set(side === 'L' ? xPos + 0.03 : xPos - 0.03, 2.25, zPos);
+    mesh.position.x = side === 'L' ? 0.03 : -0.03;
     mesh.rotation.y = rotY; mesh.userData.item = it;
-    scene.add(mesh); panels.push(mesh);
+    holder.add(mesh); panels.push(mesh);
   });
 
   // ---------- 现代版人物形象（手脚随操作变化） ----------
