@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>图片下载专区 · 免费下载 / 高清付费</title>
+<meta name="description" content="节日风景画廊下载专区：免费区 6 张无水印 JPG 直接下载，付费区 14 张 2K 无损 PNG 原图。">
+<link rel="canonical" href="https://as112318.github.io/gallery/download/">
+<meta name="robots" content="index,follow">
+<style>
+  :root { --bg:#f7f4ef; --card:#fff; --ink:#2b2118; --sub:#857464; --line:#e8dfd3;
+    --red:#c0392b; --green:#0a8f4b; --gold:#b8860b; --shadow:0 2px 6px rgba(60,40,20,.05),0 12px 30px rgba(60,40,20,.07); }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.6; }
+  .wrap { max-width:1140px; margin:0 auto; padding:0 16px 70px; }
+  header { background:linear-gradient(135deg,#241a15,#6d2a22 65%,#a8502d); color:#fff; padding:34px 16px 46px; }
+  header h1 { font-size:26px; letter-spacing:1px; }
+  header p { margin-top:6px; font-size:13.5px; opacity:.9; }
+  .nav { margin-top:14px; display:flex; gap:10px; flex-wrap:wrap; }
+  .nav a { color:#fff; text-decoration:none; border:1px solid rgba(255,255,255,.35); border-radius:999px;
+    padding:5px 14px; font-size:12.5px; background:rgba(255,255,255,.1); }
+  .nav a:hover { background:rgba(255,255,255,.22); }
+
+  .section { margin-top:-16px; background:var(--card); border:1px solid var(--line); border-radius:16px;
+    box-shadow:var(--shadow); padding:22px; margin-bottom:26px; position:relative; }
+  .sec-head { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding-bottom:14px; border-bottom:1px solid var(--line); margin-bottom:18px; }
+  .sec-head h2 { font-size:20px; display:flex; align-items:center; gap:8px; }
+  .sec-head .dot { width:10px; height:10px; border-radius:50%; }
+  .sec-head .desc { font-size:13px; color:var(--sub); flex:1; min-width:220px; }
+  .sec-head .price { font-size:14px; font-weight:800; padding:4px 12px; border-radius:999px; }
+  .free-theme .dot { background:var(--green); } .free-theme .price { background:#e8f8ef; color:var(--green); }
+  .paid-theme .dot { background:var(--red); } .paid-theme .price { background:#fdf0ee; color:var(--red); }
+
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:14px; }
+  .card { border:1px solid var(--line); border-radius:12px; overflow:hidden; background:#fff; transition:.2s; }
+  .card.hl { outline:3px solid var(--gold); box-shadow:0 0 0 6px rgba(184,134,11,.16); }
+  .thumb { aspect-ratio:16/9; overflow:hidden; background:#eee; }
+  .thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+  .body { padding:10px 12px 12px; }
+  .title { font-size:14px; font-weight:700; }
+  .meta { font-size:11.5px; color:var(--sub); margin:2px 0 9px; }
+  .btn { display:block; width:100%; text-align:center; text-decoration:none; border:none; border-radius:9px;
+    padding:8px 10px; font-size:13px; font-weight:700; cursor:pointer; }
+  .btn.free { background:var(--green); color:#fff; }
+  .btn.free:hover { filter:brightness(1.08); }
+  .btn.paid { background:var(--red); color:#fff; }
+  .btn.paid:hover { background:#a93226; }
+
+  .bundle { margin-top:20px; background:linear-gradient(135deg,#fff8f3,#fdf0ee); border:1px solid #f2d7cf;
+    border-radius:14px; padding:16px 18px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  .bundle .txt { flex:1; min-width:220px; }
+  .bundle h3 { font-size:16px; color:var(--red); }
+  .bundle p { font-size:12.5px; color:var(--sub); margin-top:3px; }
+  .bundle .qr { width:116px; height:116px; border-radius:8px; border:1px solid var(--line); cursor:zoom-in; }
+
+  .steps { margin-top:16px; font-size:12.5px; color:var(--sub); background:#faf7f2; border:1px solid var(--line);
+    border-radius:10px; padding:12px 14px; }
+  .steps b { color:var(--ink); }
+  footer { text-align:center; font-size:12px; color:#a39384; line-height:1.9; }
+  footer a { color:#a39384; }
+
+  #qrBox { position:fixed; inset:0; background:rgba(0,0,0,.78); z-index:60; display:none; align-items:center; justify-content:center; padding:20px; }
+  #qrBox img { max-width:min(420px,90vw); border-radius:12px; }
+  #qrBox span { position:absolute; top:16px; right:24px; color:#fff; font-size:30px; cursor:pointer; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>图片下载专区</h1>
+  <p>免费区与高清付费区分开提供 · 全部原创、无水印 · 下载独立窗口，不打断浏览</p>
+  <div class="nav">
+    <a href="../">← 返回沉浸画廊</a>
+    <a href="../3d/" target="_blank" rel="noopener">🏛 3D 展厅</a>
+    <a href="#freeSec">🟢 免费下载区</a>
+    <a href="#paidSec">🔴 高清付费区</a>
+  </div>
+</header>
+
+<div class="wrap">
+  <!-- ================= 免费板块 ================= -->
+  <section class="section free-theme" id="freeSec">
+    <div class="sec-head">
+      <h2><span class="dot"></span>免费下载区</h2>
+      <div class="desc">6 张精选节日风景 · 1600px 无水印 JPG · 点击按钮直接保存到本地，无需付费</div>
+      <span class="price">¥0 免费</span>
+    </div>
+    <div class="grid" id="freeGrid"></div>
+  </section>
+
+  <!-- ================= 付费板块 ================= -->
+  <section class="section paid-theme" id="paidSec">
+    <div class="sec-head">
+      <h2><span class="dot"></span>高清付费区</h2>
+      <div class="desc">14 张节日高清原图 · 2688×1536 无损 PNG · 含个人及商业使用许可</div>
+      <span class="price">¥0.10 / 张 · ¥0.90 / 整套</span>
+    </div>
+    <div class="grid" id="paidGrid"></div>
+
+    <div class="bundle">
+      <div class="txt">
+        <h3>💎 整套打包 · 14 张高清无损原图 ¥0.90</h3>
+        <p>扫码支付 ¥0.90，备注「整套」，把付款截图发至 1399599628@qq.com，24 小时内邮件发送全部 14 张 2688×1536 PNG 原图（无水印）。</p>
+      </div>
+      <img class="qr" src="../qr-alipay.jpg" alt="支付宝收款码" id="bundleQr">
+    </div>
+
+    <div class="steps">
+      <b>付费购买流程</b>：① 点击对应图片「¥0.10 获取原图」显示收款码 → ② 支付宝扫码支付，备注<b>图片编号（如 #01）</b> →
+      ③ 将付款截图发送至 <b>1399599628@qq.com</b> → ④ 24 小时内将 2688×1536 无损 PNG 原图发到你的邮箱。
+      画廊展示图为 2560px 无水印 JPG 用于在线欣赏；付费交付的是更高规格的 2688×1536 无损 PNG 原文件及商用许可。
+    </div>
+  </section>
+
+  <footer>
+    节日风景画廊 · 全部图片为 AI 原创生成，版权归本站作者<br>
+    <a href="/">图片压缩工具</a> · <a href="/stock/">A股行情看板</a> · <a href="../">返回画廊</a>
+  </footer>
+</div>
+
+<div id="qrBox"><span onclick="this.parentElement.style.display='none'">×</span><img src="../qr-alipay.jpg" alt="支付宝收款码"></div>
+
+<script>
+(function () {
+  "use strict";
+  var ITEMS = [
+    { id: 1,  name: "春节 · 古城烟花夜",     file: "春节古城烟花",       tag: "春节", free: false },
+    { id: 2,  name: "春节 · 江南水乡年夜",   file: "春节江南水乡年夜",   tag: "春节", free: false },
+    { id: 3,  name: "春节 · 灯笼老街",       file: "春节灯笼老街",       tag: "春节", free: false },
+    { id: 4,  name: "春节 · 红梅雪景",       file: "春节红梅雪景",       tag: "春节", free: false },
+    { id: 5,  name: "春节 · 舞龙夜景",       file: "春节舞龙夜景",       tag: "春节", free: false },
+    { id: 6,  name: "春节 · 雪乡灯笼夜",     file: "春节雪乡灯笼夜",     tag: "春节", free: false },
+    { id: 7,  name: "元宵 · 灯会夜市",       file: "元宵灯会夜市",       tag: "元宵", free: true },
+    { id: 8,  name: "元宵 · 圆月古塔",       file: "元宵圆月古塔",       tag: "元宵", free: false },
+    { id: 9,  name: "元宵 · 河灯漂放",       file: "元宵河灯漂放",       tag: "元宵", free: false },
+    { id: 10, name: "端午 · 龙舟竞渡",       file: "端午龙舟竞渡",       tag: "端午", free: true },
+    { id: 11, name: "端午 · 艾草粽香窗景",   file: "端午艾草粽香窗景",   tag: "端午", free: false },
+    { id: 12, name: "七夕 · 银河鹊桥",       file: "七夕银河鹊桥",       tag: "七夕", free: true },
+    { id: 13, name: "七夕 · 荷塘月色",       file: "七夕荷塘月色",       tag: "七夕", free: false },
+    { id: 14, name: "中秋 · 满月湖畔",       file: "中秋满月湖畔",       tag: "中秋", free: true },
+    { id: 15, name: "中秋 · 桂花山月",       file: "中秋桂花山月",       tag: "中秋", free: false },
+    { id: 16, name: "中秋 · 月下古镇",       file: "中秋月下古镇",       tag: "中秋", free: false },
+    { id: 17, name: "中秋 · 稻田明月",       file: "中秋稻田明月",       tag: "中秋", free: false },
+    { id: 18, name: "国庆 · 山河日出",       file: "国庆山河日出",       tag: "国庆", free: true },
+    { id: 19, name: "元旦 · 新年日出云海",   file: "元旦新年日出云海",   tag: "元旦", free: true },
+    { id: 20, name: "元旦 · 雪原晨曦",       file: "元旦雪原晨曦",       tag: "元旦", free: false }
+  ];
+
+  var qrBox = document.getElementById('qrBox');
+  function build(target, items, isFree, hlId) {
+    var box = document.getElementById(target);
+    items.forEach(function (it) {
+      var code = '#' + (it.id < 10 ? '0' + it.id : it.id);
+      var src = '../' + (isFree ? 'free/' : 'hd/') + it.file + '.jpg';
+      var card = document.createElement('div');
+      card.className = 'card' + (it.id === hlId ? ' hl' : '');
+      card.id = 'item-' + it.id;
+      card.innerHTML =
+        '<div class="thumb"><img loading="lazy" src="' + src + '" alt="' + it.name + '"></div>' +
+        '<div class="body"><div class="title">' + it.name + '</div>' +
+        '<div class="meta">编号 ' + code + ' · ' + it.tag + ' · ' + (isFree ? '1600px 无水印 JPG' : '2688×1536 原图 PNG') + '</div>' +
+        (isFree
+          ? '<a class="btn free" href="' + src + '" download="' + it.name + '.jpg">⬇ 免费下载</a>'
+          : '<button class="btn paid">¥0.10 获取无损原图（编号 ' + code + '）</button>') +
+        '</div>';
+      if (!isFree) card.querySelector('button').addEventListener('click', function () { qrBox.style.display = 'flex'; });
+      box.appendChild(card);
+    });
+  }
+  build('freeGrid', ITEMS.filter(function (x) { return x.free; }), true, -1);
+  build('paidGrid', ITEMS.filter(function (x) { return !x.free; }), false, -1);
+  document.getElementById('bundleQr').addEventListener('click', function () { qrBox.style.display = 'flex'; });
+  qrBox.addEventListener('click', function (e) { if (e.target === qrBox) qrBox.style.display = 'none'; });
+
+  // 从画廊带 id 跳转时，自动定位并高亮对应板块与卡片
+  var m = location.search.match(/[?&]id=(\d+)/);
+  if (m) {
+    var id = parseInt(m[1], 10);
+    var it = ITEMS.filter(function (x) { return x.id === id; })[0];
+    if (it) {
+      var el = document.getElementById('item-' + id);
+      if (el) {
+        el.classList.add('hl');
+        setTimeout(function () { el.scrollIntoView({ behavior:'smooth', block:'center' }); }, 120);
+      }
+    }
+  }
+})();
+</script>
+</body>
+</html>
