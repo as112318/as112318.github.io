@@ -132,7 +132,7 @@
   scene.background = new THREE.Color(0x5aa9e0);
   scene.fog = new THREE.Fog(0xb9dbf2, 55, 190);
 
-  var camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.5, 1600);
+  var camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 1.0, 6000);
   var renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -456,12 +456,13 @@
   });
 
   // ---------- 走廊最前端：水彩仙境巨幕（亭台 / 石拱桥 / 碧水粉莲 / 云雾） ----------
-  // 按反馈放大 20 倍（线性尺寸）、推远 10 倍：净视角约放大 2 倍，形成遥远天际的巨型画卷
-  var XJ_SCALE = 20, XJ_FAR = 10;
+  // 按反馈放大 200 倍（线性尺寸）、推远 10 倍：成为铺满天际的国风仙境巨幕
+  var XJ_SCALE = 200, XJ_FAR = 10;
   var xjW = (2 * HALF_W + 8) * XJ_SCALE, xjH = xjW * 1170 / 2048;
   var xjMat = new THREE.MeshBasicMaterial({ color: 0xdfeaea, side: THREE.DoubleSide, fog: false });
   var xjWall = new THREE.Mesh(new THREE.PlaneGeometry(xjW, xjH), xjMat);
-  xjWall.position.set(0, xjH / 2 - xjH * 0.035, (-HALF_L - 3) * XJ_FAR);
+  // 巨幕垂直中心对齐视线（2.3m），确保视野落在仙境主体（亭台/拱桥/碧水）而非贴图底部一条
+  xjWall.position.set(0, 2.3, (-HALF_L - 3) * XJ_FAR);
   scene.add(xjWall);
   (function () {
     var q = ['../assets/xianjing.jpg', 'https://as112318.github.io/gallery/assets/xianjing.jpg'];
@@ -564,17 +565,14 @@
 
   // ---------- 真 3D GLB 模型：基于韩立 1:1 原图生成，PBR 材质 ----------
   var useModel = false;
-  var USE_GLB = false;              // 新样式真 3D 模型生成中，暂用 1:1 原图立体人形；模型到位后置 true
   // ---------- 手中长剑：中式修士剑（剑格、缠绳柄、四棱剑尖） ----------
   function buildSword() {
     var g = new THREE.Group();
-    var steel = new THREE.MeshStandardMaterial({ color: 0x8dffcf, emissive: 0x14e08a,
-      emissiveIntensity: 1.7, metalness: 0.35, roughness: 0.24 });   // 青绿发光剑身
-    var ridge = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x9dffd8,
-      emissiveIntensity: 1.4, metalness: 0.7, roughness: 0.14 });
-    var guardMat = new THREE.MeshStandardMaterial({ color: 0xd4ac57, metalness: 0.82, roughness: 0.30 });
+    var steel = new THREE.MeshStandardMaterial({ color: 0xdfeaf5, metalness: 0.92, roughness: 0.22 });
+    var ridge = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.95, roughness: 0.12 });
+    var guardMat = new THREE.MeshStandardMaterial({ color: 0x39577a, metalness: 0.75, roughness: 0.35 });
     var gripMat = new THREE.MeshStandardMaterial({ color: 0x1e2733, roughness: 0.85 });
-    var bindMat = new THREE.MeshStandardMaterial({ color: 0xb99a5c, metalness: 0.6, roughness: 0.45 });
+    var bindMat = new THREE.MeshStandardMaterial({ color: 0x6f849c, metalness: 0.5, roughness: 0.5 });
     function add(geo, m, x, y, z, rx, ry, rz) {
       var o = new THREE.Mesh(geo, m);
       o.position.set(x, y, z);
@@ -588,22 +586,9 @@
     add(new THREE.BoxGeometry(0.28, 0.035, 0.07), guardMat, 0, 0.015, 0);
     add(new THREE.SphereGeometry(0.035, 10, 8), guardMat, -0.14, 0.015, 0);
     add(new THREE.SphereGeometry(0.035, 10, 8), guardMat,  0.14, 0.015, 0);
-    add(new THREE.BoxGeometry(0.075, 0.80, 0.014), steel, 0, 0.43, 0);
+    add(new THREE.BoxGeometry(0.062, 0.80, 0.014), steel, 0, 0.43, 0);
     add(new THREE.BoxGeometry(0.010, 0.80, 0.020), ridge, 0, 0.43, 0);
-    add(new THREE.CylinderGeometry(0, 0.050, 0.14, 4), steel, 0, 0.90, 0, 0, Math.PI / 4, 0);
-    // 青绿剑气：双层加色光晕 + 缠绕流光粒子 + 局部绿光
-    var glowMat = new THREE.MeshBasicMaterial({ color: 0x3dffb0, transparent: true, opacity: 0.22,
-      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-    add(new THREE.PlaneGeometry(0.17, 0.94), glowMat, 0, 0.43, 0.006);
-    var glow2 = glowMat.clone(); glow2.opacity = 0.12;
-    add(new THREE.PlaneGeometry(0.28, 1.04), glow2, 0, 0.43, -0.006);
-    for (var k = 0; k < 9; k++) {
-      var sp = new THREE.Mesh(new THREE.SphereGeometry(0.012 + (k % 3) * 0.006, 6, 6), glowMat);
-      sp.position.set((k % 2 ? 1 : -1) * (0.055 + (k % 3) * 0.022), 0.12 + k * 0.10, 0.012);
-      g.add(sp);
-    }
-    var glowLight = new THREE.PointLight(0x36ffb0, 0.8, 2.6);
-    glowLight.position.set(0, 0.45, 0); g.add(glowLight);
+    add(new THREE.CylinderGeometry(0, 0.045, 0.14, 4), steel, 0, 0.90, 0, 0, Math.PI / 4, 0);
     // 右手位置（body 空间，靴底 y=0），由 GLB 手部顶点坐标换算，剑尖斜指前下方外侧
     g.position.set(-0.44, 1.04, -0.01);
     g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0),
@@ -638,7 +623,7 @@
     modelMorphs.push(mesh);
   }
   (function () {
-    if (!THREE.GLTFLoader || !USE_GLB) return;
+    if (!THREE.GLTFLoader) return;
     var gl = new THREE.GLTFLoader();
     var primary = 'models/hanli.glb';
     var online = 'https://as112318.github.io/gallery/3d/models/hanli.glb';
